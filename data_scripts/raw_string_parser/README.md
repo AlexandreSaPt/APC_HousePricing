@@ -15,4 +15,4 @@ jupyter notebook column_finder.ipynb
 ```
 
 Run the notebook cells in order. It reads `../../data/raw_idealista.csv` and
-writes the processed dataset to `../../data/idealista_features.csv`.
+writes the processed dataset to `../../data/idealista_w_all_features.csv`.

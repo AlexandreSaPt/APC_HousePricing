@@ -19,5 +19,4 @@ For setup and step-by-step commands, see the [data tools guide](data_scripts/REA
 
 ## Data note
 
-Listing data comes from Idealista. Follow the site's terms and use the data
-for research or education.
+Listing data comes from Idealista.

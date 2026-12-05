@@ -20,17 +20,11 @@ Run commands from this folder:
 ```bash
 cd data_scripts/scrape
 
-# Test with a small number of listings
-python idealista_scraper.py --max-listings 10 --output ../../data/test_listings.csv
-
 # Scrape all configured municipalities
-python idealista_scraper.py --municipalities all --output ../../data/raw_idealista.csv
+python idealista_scraper.py
 ```
 
-The default output is `../../data/raw_idealista.csv` (relative to this folder).
-Use `--operation arrendar` for rentals instead of the default `comprar`, or
-`--url URL` to provide a specific search page. The CSV is updated as listings
+The default output is `../../data/raw_idealista.csv` (relative to this folder). The CSV is updated as listings
 are collected; use a new output filename if you want a separate dataset.
 
-Idealista may block automated requests, and its terms apply. Keep runs modest
-and for research or education.
+Idealista may block automated requests. That is way a webhook to a Discord server was created.
