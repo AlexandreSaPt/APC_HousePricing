@@ -34,15 +34,17 @@ import requests
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 # Bounding boxes: (min_lon, min_lat, max_lon, max_lat)
-# Porto (with some margin): biases the search and rejects results in the wrong city.
-PORTO_BBOX = (-8.75, 41.07, -8.50, 41.23)
-# Wider Greater-Porto box, used when the address itself names a neighbouring municipality.
-METRO_BBOX = (-8.80, 40.95, -8.40, 41.30)
+# Covers Porto District, including all 18 municipalities and a small margin.
+PORTO_BBOX = (-8.82, 40.95, -7.90, 41.48)
+# Kept for district municipalities named in the address.
+METRO_BBOX = (-8.82, 40.95, -7.90, 41.48)
 
 # Neighbouring municipalities that can show up inside "Porto" listings (accent-free, lowercase).
 NEIGHBOUR_MUNICIPALITIES = {
-    "vila nova de gaia", "matosinhos", "maia", "gondomar", "valongo",
-    "espinho", "vila do conde", "povoa de varzim",
+    "amarante", "baiao", "espinho", "felgueiras", "gondomar", "lousada",
+    "maia", "marco de canaveses", "matosinhos", "pacos de ferreira",
+    "paredes", "penafiel", "porto", "povoa de varzim", "santo tirso",
+    "trofa", "valongo", "vila do conde", "vila nova de gaia",
 }
 
 STREET_TYPES = {
@@ -284,6 +286,7 @@ def geocode(session, raw_address: str, city: str, country: str, delay: float, al
 def atomic_write(path: Path, writer, retries: int = 8):
     """Write to a temp file, then swap it in. On Windows the target can be briefly
     locked (Excel, OneDrive, antivirus), so retry, and never crash the run if it stays locked."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     writer(tmp)
     for attempt in range(1, retries + 1):
@@ -316,7 +319,7 @@ def main():
     p.add_argument("--encoding", default="utf-8-sig", help="CSV encoding (default: utf-8-sig; try latin-1 if you get errors)")
     p.add_argument("--email", default="", help="Your contact email, included in the User-Agent (recommended)")
     p.add_argument("--delay", type=float, default=1.1, help="Seconds between requests (min 1 for Nominatim)")
-    p.add_argument("--cache", default="./aux_files/geocode_cache.json", help="Cache file path")
+    p.add_argument("--cache", default="geocode_cache.json", help="Cache file path")
     p.add_argument("--not-found-output",
                    help="CSV listing the addresses that could not be found (default: <input>_not_found.csv)")
     p.add_argument("--no-area-fallback", action="store_true",
