@@ -20,8 +20,8 @@ env/
 *.log
 
 # Generated scraper artifacts
-/data_scripts/geocode_cache.json
-/data_scripts/porto_district_all_geocoded_map.html
+# /data_scripts/geocode_cache.json
+# /data_scripts/porto_district_all_geocoded_map.html
 
 # Environment variables and local secrets
 .env
