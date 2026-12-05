@@ -308,7 +308,7 @@ def atomic_write(path: Path, writer, retries: int = 8):
 def main():
     p = argparse.ArgumentParser(description="Add latitude/longitude to a CSV using its Location column.")
     p.add_argument("input", help="Input CSV path")
-    p.add_argument("-o", "--output", help="Output CSV path (default: <input>_geocoded.csv)")
+    p.add_argument("-o", "--output", help="Output CSV path (default: <input>_geocoded.csv)", default="../../data/idealista_geocoded.csv")
     p.add_argument("-c", "--column", default="Location", help='Column with the address (default: "Location")')
     p.add_argument("--city", default="Porto")
     p.add_argument("--country", default="Portugal")
@@ -316,7 +316,7 @@ def main():
     p.add_argument("--encoding", default="utf-8-sig", help="CSV encoding (default: utf-8-sig; try latin-1 if you get errors)")
     p.add_argument("--email", default="", help="Your contact email, included in the User-Agent (recommended)")
     p.add_argument("--delay", type=float, default=1.1, help="Seconds between requests (min 1 for Nominatim)")
-    p.add_argument("--cache", default="geocode_cache.json", help="Cache file path")
+    p.add_argument("--cache", default="./aux_files/geocode_cache.json", help="Cache file path")
     p.add_argument("--not-found-output",
                    help="CSV listing the addresses that could not be found (default: <input>_not_found.csv)")
     p.add_argument("--no-area-fallback", action="store_true",

@@ -1,1 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated models and logs
 *.joblib
+*.log
+
+# Generated scraper artifacts
+/data_scripts/geocode_cache.json
+/data_scripts/porto_district_all_geocoded_map.html
+
+# Environment variables and local secrets
+.env
+.env.*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+
+# Keep project datasets and any other data files
+!/data/
+!/data/**
