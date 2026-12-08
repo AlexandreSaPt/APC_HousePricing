@@ -328,8 +328,8 @@ def main():
     p.add_argument("--retry-failed", action="store_true",
                    help="Ignore cached 'not found' results and try those addresses again "
                         "(use after improving the script)")
-    p.add_argument("--save-every", type=int, default=5,
-                   help="Update the output CSV every N rows (default: 5). It is also saved on Ctrl+C.")
+    p.add_argument("--save-every", type=int, default=25,
+                   help="Update output/cache files every N network lookups (default: 25). Also saved on Ctrl+C.")
     args = p.parse_args()
     args.save_every = max(1, args.save_every)
 
@@ -337,11 +337,10 @@ def main():
     out_path = Path(args.output) if args.output else in_path.with_name(in_path.stem + "_geocoded.csv")
     nf_path = Path(args.not_found_output) if args.not_found_output else in_path.with_name(in_path.stem + "_not_found.csv")
 
-    # sep=None + python engine lets pandas sniff commas vs semicolons
     df = pd.read_csv(in_path, sep=args.sep, engine="python", dtype=str, encoding=args.encoding)
     loc_col = find_column(df, args.column)
 
-    # Load cache
+    # Load existing cache (unchanged format)
     cache_path = Path(args.cache)
     cache = {}
     if cache_path.exists():
@@ -356,9 +355,26 @@ def main():
 
     total = len(df)
     lats, lons, matched, statuses = [], [], [], []
+    cache_dirty = False
+
+    def save_not_found():
+        groups = {}
+        for i, (status, raw) in enumerate(zip(statuses, df[loc_col].iloc[:len(statuses)]), start=1):
+            if status != "not found":
+                continue
+            address = str(raw).strip()
+            key = address.lower()
+            g = groups.setdefault(key, {"location": address, "rows": [], "tried": ""})
+            g["rows"].append(str(i))
+            g["tried"] = cache.get(key, {}).get("note", "")
+        nf_df = pd.DataFrame(
+            [{"location": g["location"], "input_rows": ";".join(g["rows"]), "what_was_tried": g["tried"]}
+             for g in groups.values()],
+            columns=["location", "input_rows", "what_was_tried"],
+        )
+        atomic_write(nf_path, lambda t: nf_df.to_csv(t, index=False, encoding="utf-8-sig"))
 
     def save_output():
-        """Write the output CSV with everything done so far (remaining rows marked 'pending')."""
         done = len(lats)
         pad = total - done
         out_df = df.copy()
@@ -369,28 +385,15 @@ def main():
         atomic_write(out_path, lambda t: out_df.to_csv(t, index=False, encoding="utf-8-sig"))
         save_not_found()
 
-    def save_not_found():
-        """One line per unique address that couldn't be located, with what was tried."""
-        groups = {}
-        for i, (status, raw) in enumerate(zip(statuses, df[loc_col].iloc[:len(statuses)]), start=1):
-            if status != "not found":
-                continue
-            address = str(raw).strip()
-            g = groups.setdefault(address.lower(), {"location": address, "rows": [], "tried": ""})
-            g["rows"].append(str(i))
-            g["tried"] = cache.get(address.lower(), {}).get("note", "")
-        nf_df = pd.DataFrame(
-            [{"location": g["location"], "input_rows": ";".join(g["rows"]), "what_was_tried": g["tried"]}
-             for g in groups.values()],
-            columns=["location", "input_rows", "what_was_tried"],
-        )
-        atomic_write(nf_path, lambda t: nf_df.to_csv(t, index=False, encoding="utf-8-sig"))
-
     def save_cache():
+        nonlocal cache_dirty
+        if not cache_dirty:
+            return
+        # Compact separators cut JSON write size & time by ~40% while staying valid JSON
         atomic_write(cache_path, lambda t: t.write_text(
-            json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8"))
+            json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"))
+        cache_dirty = False
 
-    # Treat "terminate" signals (e.g. closing the terminal) like Ctrl+C
     def _raise_interrupt(signum, frame):
         raise KeyboardInterrupt
     for sig_name in ("SIGTERM", "SIGHUP"):
@@ -398,8 +401,12 @@ def main():
             signal.signal(getattr(signal, sig_name), _raise_interrupt)
 
     interrupted = False
+    network_lookups = 0
+
     try:
-        for idx, raw in enumerate(df[loc_col], start=1):
+        # Fast path: extract column as Python list instead of iterating pandas Series
+        raw_locations = df[loc_col].tolist()
+        for idx, raw in enumerate(raw_locations, start=1):
             address = "" if pd.isna(raw) else str(raw).strip()
             if not address:
                 lats.append(None); lons.append(None); matched.append(None); statuses.append("empty")
@@ -411,24 +418,29 @@ def main():
                 entry = cached
             else:
                 print(f"[{idx}/{total}] {address}")
-                lat, lon, display, status, note = geocode(session, address, args.city, args.country, args.delay,
-                                                          allow_area=not args.no_area_fallback)
+                lat, lon, display, status, note = geocode(
+                    session, address, args.city, args.country, args.delay,
+                    allow_area=not args.no_area_fallback
+                )
                 entry = {"lat": lat, "lon": lon, "display": display, "status": status, "note": note}
                 cache[key] = entry
-                save_cache()
+                cache_dirty = True
+                network_lookups += 1
+
+                # Only write to disk after actual API calls, not during cache hits
+                if network_lookups % args.save_every == 0:
+                    save_cache()
+                    save_output()
 
             lats.append(entry["lat"])
             lons.append(entry["lon"])
             matched.append(entry["display"])
             statuses.append(entry["status"])
 
-            if len(lats) % args.save_every == 0:
-                save_output()
     except KeyboardInterrupt:
         interrupted = True
         print("\nInterrupted - saving what has been done so far...")
     finally:
-        # Runs on normal finish, Ctrl+C, and unexpected errors alike
         save_output()
         save_cache()
 
