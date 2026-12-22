@@ -1,3 +1,4 @@
+import argparse
 import importlib
 import itertools
 import json
@@ -96,16 +97,25 @@ def select_imputers(
 
 
 def run_model_sweeps(
-    pipeline_config, output_dir, X_train, y_train, X_val, y_val, preprocessor_factory
+    pipeline_config,
+    output_dir,
+    X_train,
+    y_train,
+    X_val,
+    y_val,
+    preprocessor_factory,
+    only_models=None,
 ):
     """Run each model sweep on the train set and score it on validation.
 
     Keep the top N parameter sets per model and write them to
     <name>_top_params.json. No test data is used here.
+    only_models limits the run to the given model names (None = all models).
     """
     metric = pipeline_config["selection_metric"]
     top_n = pipeline_config.get("top_n_params", 3)
     results = {}
+    seen_names = []
 
     for config_path in sorted(CONFIG_DIR.glob("*_config.json")):
         if config_path.name in (SHARED_CONFIG_NAME, IMPUTER_CONFIG_NAME):
@@ -113,6 +123,10 @@ def run_model_sweeps(
 
         model_config = json.loads(config_path.read_text(encoding="utf-8"))
         name = model_config.get("name", config_path.stem[: -len("_config")])
+        seen_names.append(name)
+        if only_models is not None and name not in only_models:
+            continue
+
         trainer_cls = load_trainer_class(model_config["model"])
         print(f"=== {name}: validation sweep ===")
 
@@ -149,6 +163,14 @@ def run_model_sweeps(
         for params, row in zip(top_params, top_rows):
             print(f"  top {name}: {params} ({metric}={row[metric]:.4f})")
         results[name] = {"class": model_config["model"], "params": top_params}
+
+    if only_models is not None:
+        unknown = [name for name in only_models if name not in seen_names]
+        if unknown:
+            raise ValueError(
+                f"Unknown model name(s): {', '.join(unknown)}. "
+                f"Available models: {', '.join(seen_names)}."
+            )
 
     return results
 
@@ -312,7 +334,24 @@ def run_final(
     pd.DataFrame(rows).to_csv(output_dir / "final_results.csv", index=False)
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Train and sweep the house price models."
+    )
+    parser.add_argument(
+        "--model",
+        nargs="+",
+        default=None,
+        help=(
+            "Model name or names to run, for example --model xgb or "
+            "--model rf xgb. Defaults to all models."
+        ),
+    )
+    return parser.parse_args()
+
+
 def main():
+    args = parse_args()
     pipeline_config = load_config()
     imputer_config = load_imputer_config()
     output_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
@@ -344,6 +383,7 @@ def main():
         X_val,
         y_val,
         preprocessor_factory,
+        only_models=args.model,
     )
     best_per_model = run_joint_sweep(
         pipeline_config,

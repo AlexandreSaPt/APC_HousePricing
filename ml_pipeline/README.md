@@ -8,6 +8,18 @@ Run all models and sweeps from the project root:
 python -m ml_pipeline.run_pipeline
 ```
 
+To run only one model, or a list of models, add `--model` with the model
+name (the config file name without `_config.json`):
+
+```text
+python -m ml_pipeline.run_pipeline --model xgb
+python -m ml_pipeline.run_pipeline --model xgb rf
+```
+
+All other steps run the same way: greedy imputers, top params, joint sweep,
+then one test score per selected model. `final_results.csv` holds only the
+selected models. With no `--model`, all models run.
+
 For a quick test of the pipeline, set `sample_rows` in
 `pipeline_config.json` to a small number (for example 1000). The loader then
 uses a random subset of that size. Set it to `null` to use the full dataset.
