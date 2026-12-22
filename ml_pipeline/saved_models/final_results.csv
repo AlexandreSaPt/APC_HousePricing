@@ -1,0 +1,3 @@
+model,params,imputers,cv_mae,test_mae,test_rmse,test_r2,test_mape_pct
+rf,"{""max_depth"": null, ""n_estimators"": 300}","{""construction_year"": ""keep_nan"", ""lote_size_m2"": ""mean""}",289579.1111111111,334953.73333333334,463602.23138796474,-0.26912724070470073,56.9778456149985
+xgb,"{""learning_rate"": 0.05, ""max_depth"": 10, ""n_estimators"": 300}","{""construction_year"": ""median"", ""lote_size_m2"": ""median""}",289333.87447916664,316644.9015625,533877.1109576363,-0.6830488987418324,41.591704224872146

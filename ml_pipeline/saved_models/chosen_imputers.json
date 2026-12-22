@@ -1,0 +1,14 @@
+{
+  "area_bruta_m2": "median",
+  "area_util_m2": "median",
+  "lote_size_m2": "mean",
+  "bedrooms": "median",
+  "bathrooms": "median",
+  "construction_year": "keep_nan",
+  "floor_number": "median",
+  "number_of_floors": "median",
+  "latitude": "median",
+  "longitude": "median",
+  "lat_lon_sum": "median",
+  "energy_class": "median"
+}
