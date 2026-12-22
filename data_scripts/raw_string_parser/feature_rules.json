@@ -1,0 +1,235 @@
+{
+  "rules": [
+    {
+      "column": "has_varanda",
+      "mode": "exact",
+      "pattern": "Varanda"
+    },
+    {
+      "column": "has_aquecimento_individual",
+      "mode": "exact",
+      "pattern": "Aquecimento individual"
+    },
+    {
+      "column": "has_arrecadacao",
+      "mode": "contains",
+      "pattern": "Arrecadação"
+    },
+    {
+      "column": "has_armarios_embutidos",
+      "mode": "contains",
+      "pattern": "Armários embutidos"
+    },
+    {
+      "column": "has_terraco",
+      "mode": "contains",
+      "pattern": "Terraço"
+    },
+    {
+      "column": "has_elevador",
+      "mode": "contains",
+      "pattern": "Com elevador"
+    },
+    {
+      "column": "has_lugar_de_garagem",
+      "mode": "contains",
+      "pattern": "Lugar de garagem incluído no preço"
+    },
+    {
+      "column": "has_lareira",
+      "mode": "contains",
+      "pattern": "Lareira"
+    },
+    {
+      "column": "is_segunda_mao",
+      "mode": "contains",
+      "pattern": "Segunda mão/bom estado"
+    },
+    {
+      "column": "has_quinta",
+      "mode": "contains",
+      "pattern": "Quinta"
+    },
+    {
+      "column": "is_empreendimento_nova_construcao",
+      "mode": "contains",
+      "pattern": "Empreendimento de nova construção"
+    },
+    {
+      "column": "has_acesso_imovel_adaptados",
+      "mode": "contains",
+      "pattern": "Acesso e imóvel adaptados a pessoas com mobilidade reduzida"
+    },
+    {
+      "column": "has_apenas_acesso_exterior_adaptados",
+      "mode": "contains",
+      "pattern": "Apenas acesso exterior adaptado a pessoas com mobilidade reduzida"
+    },
+    {
+      "column": "is_segunda_mao_para_recuperar",
+      "mode": "contains",
+      "pattern": "Segunda mão/para recuperar"
+    },
+    {
+      "column": "has_apenas_interior_adaptado",
+      "mode": "contains",
+      "pattern": "Apenas interior do imóvel adaptado a pessoas com mobilidade reduzida"
+    },
+    {
+      "column": "has_cave",
+      "mode": "contains",
+      "pattern": "Prédio: Cave"
+    },
+    {
+      "column": "has_sub_cave",
+      "mode": "contains",
+      "pattern": "Prédio: Sub cave"
+    },
+    {
+      "column": "has_entreplanta",
+      "mode": "contains",
+      "pattern": "Prédio: Entreplanta"
+    },
+    {
+      "column": "has_aquecimento_central",
+      "mode": "contains",
+      "pattern": "Aquecimento central"
+    },
+    {
+      "column": "has_aquecimento_eletrico",
+      "mode": "contains",
+      "pattern": "Aquecimento individual: Elétrico"
+    },
+    {
+      "column": "has_aquecimento_bomba_calor",
+      "mode": "contains",
+      "pattern": "Aquecimento individual: Bomba de calor/frio"
+    },
+    {
+      "column": "has_aquecimento_gas_natural",
+      "mode": "contains",
+      "pattern": "Aquecimento individual: Gás natural"
+    },
+    {
+      "column": "has_aquecimento_gas_propanobutano",
+      "mode": "contains",
+      "pattern": "Aquecimento individual: Gás propano/butano"
+    },
+    {
+      "column": "has_aquecimento_gas",
+      "mode": "contains",
+      "pattern": "Aquecimento individual: Gás"
+    },
+    {
+      "column": "is_herdade",
+      "mode": "contains",
+      "pattern": "Herdade"
+    },
+    {
+      "column": "is_solar",
+      "mode": "contains",
+      "pattern": "Solar"
+    },
+    {
+      "column": "is_casa_de_aldeia",
+      "mode": "contains",
+      "pattern": "Casa de aldeia"
+    },
+    {
+      "column": "is_palacio",
+      "mode": "contains",
+      "pattern": "Palácio"
+    },
+    {
+      "column": "has_moinho",
+      "mode": "contains",
+      "pattern": "Moinho"
+    },
+    {
+      "column": "is_casa_rural",
+      "mode": "contains",
+      "pattern": "casa rural"
+    },
+    {
+      "column": "has_lugar_de_garagem_adicionais",
+      "mode": "regex_contains",
+      "pattern": "Lugar de garagem por [\\d,.]+ € adicionais"
+    }
+  ],
+  "numeric": [
+    {
+      "column": "bedrooms",
+      "mode": "fullmatch",
+      "pattern": "T\\d+",
+      "extract": "T(\\d+)"
+    },
+    {
+      "column": "construction_year",
+      "mode": "fullmatch",
+      "pattern": "Construído em \\d{4}",
+      "extract": "Construído em (\\d{4})"
+    }
+  ],
+  "removals": [
+    "Sem elevador",
+    "Não tem aquecimento",
+    "Casa ou moradia"
+  ],
+  "column_order": [
+    "id",
+    "url",
+    "operation",
+    "scraped_at",
+    "title",
+    "price_eur",
+    "municipality",
+    "location",
+    "address_visibility",
+    "equipment_raw",
+    "energy_class",
+    "area_bruta_m2",
+    "area_util_m2",
+    "bedrooms",
+    "bathrooms",
+    "has_varanda",
+    "has_arrecadacao",
+    "has_armarios_embutidos",
+    "has_terraco",
+    "has_elevador",
+    "lote_size_m2",
+    "has_lugar_de_garagem",
+    "has_lareira",
+    "is_segunda_mao",
+    "has_lugar_de_garagem_adicionais",
+    "has_quinta",
+    "orientacao_norte",
+    "orientacao_sul",
+    "orientacao_este",
+    "orientacao_oeste",
+    "is_empreendimento_nova_construcao",
+    "has_acesso_imovel_adaptados",
+    "has_apenas_acesso_exterior_adaptados",
+    "is_segunda_mao_para_recuperar",
+    "has_apenas_interior_adaptado",
+    "construction_year",
+    "has_cave",
+    "has_sub_cave",
+    "has_entreplanta",
+    "has_aquecimento_central",
+    "has_aquecimento_eletrico",
+    "has_aquecimento_bomba_calor",
+    "has_aquecimento_individual",
+    "has_aquecimento_gas_natural",
+    "has_aquecimento_gas_propanobutano",
+    "has_aquecimento_gas",
+    "is_herdade",
+    "is_solar",
+    "is_casa_de_aldeia",
+    "is_palacio",
+    "has_moinho",
+    "is_casa_rural",
+    "type_of_moradia",
+    "floor_number",
+    "number_of_floors"
+  ]
+}
