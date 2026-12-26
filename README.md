@@ -20,3 +20,4 @@ For setup and step-by-step commands, see the [data tools guide](data_scripts/REA
 ## Data note
 
 Listing data comes from Idealista.
+

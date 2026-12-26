@@ -1,0 +1,84 @@
+# Config files
+
+This folder holds the JSON settings for the pipeline.
+
+- `pipeline_config.json` holds the data, split, and output settings.
+- `imputer_config.json` holds the imputer settings.
+- `rf_config.json` and `xgb_config.json` hold the model class and the parameter grid for each model.
+
+`pipeline_config.json` and `imputer_config.json` are read by `load_config()` and `load_imputer_config()` in `ml_pipeline/data.py`.
+
+```text
+pipeline_config.json ──► data load and split, feature columns, selection metric,
+                         top_n_params, cv_folds, saved_models_dir, results_dir
+imputer_config.json ──► default imputer per column, imputer sweep
+rf_config.json ───────► RandomForest model sweep
+xgb_config.json ──────► XGBoost model sweep
+```
+
+The model sweep reads every `*_config.json` file in this folder, except
+`pipeline_config.json` and `imputer_config.json`.
+
+## `pipeline_config.json`
+
+### Data
+
+| Parameter | Meaning |
+| --- | --- |
+| `data_path` | Path to the input CSV, from the project root. |
+| `target` | Name of the target column to predict. |
+| `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. |
+| `drop_columns` | List of columns to drop from the features before the split. |
+| `sample_rows` | Use a random subset of this many rows. `null` uses all rows. Small values are for quick pipeline tests, not for real results. |
+| `num_cols` | Numeric columns. Each one is imputed, then scaled. |
+| `cat_cols` | Categorical columns. Each one is one-hot encoded. |
+
+### Split and cross-validation
+
+Rows are split three ways: train, validation, and test.
+
+- The validation set is used for the model sweeps.
+- The train set is used for the K-fold cross-validation in the joint search.
+- The test set is scored once at the end, for the final report only.
+
+| Parameter | Meaning |
+| --- | --- |
+| `test_size` | Part of the rows used as test set. A number between 0 and 1, for example `0.2` is 20%. |
+| `validation_size` | Part of the rows used as validation set. A number between 0 and 1. |
+| `cv_folds` | Number of folds for the cross-validation on the train set. |
+| `random_state` | Seed for the data split, cross-validation shuffle, and model randomness. The same seed gives the same split and the same results. |
+
+### Selection and output
+
+| Parameter | Meaning |
+| --- | --- |
+| `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. |
+| `top_n_params` | How many best parameter sets per model, from the validation sweep, go to the joint search. |
+| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. |
+| `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. |
+
+## `imputer_config.json`
+
+Imputer names: `median`, `mean`, `keep_nan`.
+
+- `median`: fill NaN with the column median.
+- `mean`: fill NaN with the column mean.
+- `keep_nan`: keep NaN values as they are.
+
+An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
+
+| Parameter | Meaning |
+| --- | --- |
+| `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
+| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. |
+
+## `rf_config.json` and `xgb_config.json`
+
+Each `*_config.json` model file has these keys:
+
+| Parameter | Meaning |
+| --- | --- |
+| `model` | Model class. Format: `module.path:ClassName`. |
+| `name` (optional) | Model name used in file names. Defaults to the file name without `_config.json`. |
+| `params` | Fixed parameters for every run of the model sweep. Empty `{}` keeps the model defaults. |
+| `sweep` | Grid of parameters to try. The sweep tries every combination of the listed values. Each combination starts from `params`. |

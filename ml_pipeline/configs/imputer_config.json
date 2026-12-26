@@ -1,0 +1,20 @@
+{
+  "imputers": {
+    "area_bruta_m2": "median",
+    "area_util_m2": "median",
+    "lote_size_m2": "median",
+    "bedrooms": "median",
+    "bathrooms": "median",
+    "construction_year": "median",
+    "floor_number": "median",
+    "number_of_floors": "median",
+    "latitude": "median",
+    "longitude": "median",
+    "lat_lon_sum": "median",
+    "energy_class": "median"
+  },
+  "imputer_sweep": {
+    "lote_size_m2": ["median", "mean", "keep_nan"],
+    "construction_year": ["median", "mean", "keep_nan"]
+  }
+}

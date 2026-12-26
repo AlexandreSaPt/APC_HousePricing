@@ -1,0 +1,9 @@
+{
+  "model": "ml_pipeline.models.xgb_model:XGBModel",
+  "params": {},
+  "sweep": {
+    "n_estimators": [300, 600],
+    "learning_rate": [0.05, 0.1],
+    "max_depth": [6, 10]
+  }
+}
