@@ -27,7 +27,6 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = BASE_DIR / "configs"
 SHARED_CONFIG_NAME = "pipeline_config.json"
 IMPUTER_CONFIG_NAME = IMPUTER_CONFIG_PATH.name
-CHOSEN_IMPUTERS_NAME = "chosen_imputers.json"
 METRIC_KEYS = ("mae", "rmse", "r2", "mape_pct")
 LOWER_IS_BETTER = ("mae", "rmse", "mape_pct")
 
@@ -54,46 +53,6 @@ def is_better(score, best_score, metric):
 
 def make_preprocessor_factory(columns, pipeline_config, imputers):
     return lambda: build_preprocessor(columns, pipeline_config, imputers)
-
-
-def select_imputers(
-    pipeline_config, imputer_config, X_train, X_val, y_train, y_val, results_dir
-):
-    """Test each imputer candidate per column with one fixed model."""
-    imputers = dict(imputer_config["imputers"])
-    sweep = imputer_config.get("imputer_sweep", {})
-    if not sweep:
-        return imputers
-
-    metric = pipeline_config["selection_metric"]
-    selection = imputer_config["imputer_selection"]
-    trainer_cls = load_trainer_class(selection["model"])
-
-    rows = []
-    for column, candidates in sweep.items():
-        best = None
-        for candidate in candidates:
-            trial_imputers = {**imputers, column: candidate}
-            trainer = trainer_cls(
-                name="imputer_selection",
-                params=selection.get("params", {}),
-                preprocessor_factory=make_preprocessor_factory(
-                    X_train.columns, pipeline_config, trial_imputers
-                ),
-            )
-            trainer.train(X_train, y_train)
-            scores = trainer.evaluate(X_val, y_val)
-            rows.append({"column": column, "imputer": candidate, **scores})
-            if is_better(scores[metric], best["score"] if best else None, metric):
-                best = {"score": scores[metric], "imputer": candidate}
-        imputers[column] = best["imputer"]
-        print(f"imputer {column}: best '{best['imputer']}' ({metric}={best['score']:.4f})")
-
-    pd.DataFrame(rows).to_csv(results_dir / "imputer_sweep_results.csv", index=False)
-    (results_dir / CHOSEN_IMPUTERS_NAME).write_text(
-        json.dumps(imputers, indent=2), encoding="utf-8"
-    )
-    return imputers
 
 
 def run_model_sweeps(
@@ -175,36 +134,33 @@ def run_model_sweeps(
     return results
 
 
-def build_imputer_combos(imputer_config, imputers):
-    """Return the imputer combinations to test jointly with the top params.
+def build_imputer_grid(imputer_config, imputers):
+    """Return every imputer combination from imputer_sweep.
 
-    Combos only change columns listed in imputer_sweep. They are:
-    the greedy choice, all-at-once candidates, and one-column changes
-    from the greedy choice.
+    Each combo is the full mapping of numeric column to imputer name.
+    Columns outside imputer_sweep keep their default from imputers.
+    An empty sweep gives one combo with the defaults only.
     """
     sweep = imputer_config.get("imputer_sweep", {})
     columns = list(sweep)
     if not columns:
-        return [{}]
+        return [dict(imputers)]
 
-    candidates = imputer_config.get("imputer_candidates")
-    if not candidates:
-        candidates = sorted({name for names in sweep.values() for name in names})
+    return [
+        {**imputers, **dict(zip(columns, values))}
+        for values in itertools.product(*(sweep[column] for column in columns))
+    ]
 
-    greedy = {column: imputers[column] for column in columns}
-    combos = []
 
-    def add(combo):
-        if combo not in combos:
-            combos.append(combo)
-
-    add(greedy)
-    for name in candidates:
-        add({column: name for column in columns})
-    for column in columns:
-        for name in candidates:
-            add({**greedy, column: name})
-    return combos
+def warn_sweep_without_nan(X_train, imputer_config):
+    """Warn about swept columns that have no NaN in the training data."""
+    for column in imputer_config.get("imputer_sweep", {}):
+        if X_train[column].isna().sum() == 0:
+            print(
+                f"WARNING: column '{column}' is in imputer_sweep but has no NaN "
+                "in the training data. All imputer candidates give the same "
+                "result for this column."
+            )
 
 
 def score_folds(model, X_train, y_train, folds, random_state):
@@ -242,7 +198,8 @@ def run_joint_sweep(
     metric = pipeline_config["selection_metric"]
     folds = pipeline_config.get("cv_folds", 5)
     random_state = pipeline_config.get("random_state", 42)
-    combos = build_imputer_combos(imputer_config, imputers)
+    warn_sweep_without_nan(X_train, imputer_config)
+    combos = build_imputer_grid(imputer_config, imputers)
 
     rows = []
     best_per_model = {}
@@ -253,8 +210,7 @@ def run_joint_sweep(
             f"({len(info['params'])} params x {len(combos)} combos x {folds} folds) ==="
         )
         for params in info["params"]:
-            for combo in combos:
-                trial_imputers = {**imputers, **combo}
+            for trial_imputers in combos:
                 factory = make_preprocessor_factory(
                     X_train.columns, pipeline_config, trial_imputers
                 )
@@ -273,13 +229,13 @@ def run_joint_sweep(
                     {
                         "model": name,
                         "params": json.dumps(params, sort_keys=True),
-                        "imputers": json.dumps(combo, sort_keys=True),
+                        "imputers": json.dumps(trial_imputers, sort_keys=True),
                         **{f"cv_{key}": value for key, value in mean_scores.items()},
                         "fold_scores": json.dumps(fold_scores),
                     }
                 )
                 print(
-                    f"  params={params} imputers={combo} "
+                    f"  params={params} imputers={trial_imputers} "
                     f"-> cv_{metric}={mean_scores[metric]:.4f}"
                 )
 
@@ -290,7 +246,6 @@ def run_joint_sweep(
                     best_per_model[name] = {
                         "score": mean_scores[metric],
                         "params": params,
-                        "combo": combo,
                         "trainer_cls": trainer_cls,
                         "imputers": trial_imputers,
                     }
@@ -328,13 +283,13 @@ def run_final(
             {
                 "model": name,
                 "params": json.dumps(best["params"], sort_keys=True),
-                "imputers": json.dumps(best["combo"], sort_keys=True),
+                "imputers": json.dumps(best["imputers"], sort_keys=True),
                 f"cv_{metric}": best["score"],
                 **{f"test_{key}": value for key, value in test_scores.items()},
             }
         )
         print(
-            f"Final {name}: params={best['params']} imputers={best['combo']} "
+            f"Final {name}: params={best['params']} imputers={best['imputers']} "
             f"cv_{metric}={best['score']:.4f} test_{metric}={test_scores[metric]:.4f}"
         )
 
@@ -371,15 +326,7 @@ def main():
         X, y, pipeline_config
     )
 
-    imputers = select_imputers(
-        pipeline_config,
-        imputer_config,
-        X_train,
-        X_val,
-        y_train,
-        y_val,
-        results_dir,
-    )
+    imputers = dict(imputer_config["imputers"])
     preprocessor_factory = make_preprocessor_factory(
         X_train.columns, pipeline_config, imputers
     )

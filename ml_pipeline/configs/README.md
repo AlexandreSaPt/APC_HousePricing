@@ -11,8 +11,7 @@ This folder holds the JSON settings for the pipeline.
 ```text
 pipeline_config.json ──► data load and split, feature columns, selection metric,
                          top_n_params, cv_folds, saved_models_dir, results_dir
-imputer_config.json ──► default imputer per column, imputer sweep,
-                         imputer candidates, fixed model for the greedy step
+imputer_config.json ──► default imputer per column, imputer sweep
 rf_config.json ───────► RandomForest model sweep
 xgb_config.json ──────► XGBoost model sweep
 ```
@@ -38,7 +37,7 @@ The model sweep reads every `*_config.json` file in this folder, except
 
 Rows are split three ways: train, validation, and test.
 
-- The validation set is used for the greedy imputer step and the model sweeps.
+- The validation set is used for the model sweeps.
 - The train set is used for the K-fold cross-validation in the joint search.
 - The test set is scored once at the end, for the final report only.
 
@@ -70,11 +69,8 @@ An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the f
 
 | Parameter | Meaning |
 | --- | --- |
-| `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. This is the starting point and the fallback. |
-| `imputer_sweep` | Columns tested by the greedy imputer step and the joint search, and the candidate imputers for each column. |
-| `imputer_candidates` | Imputer names used to build the imputer combos for the joint search. The combos are: all greedy, all same imputer, and one column changed at a time from the greedy choice. |
-| `imputer_selection.model` | Model used by the greedy imputer step to compare imputer candidates on the validation set. Format: `module.path:ClassName`. |
-| `imputer_selection.params` | Parameters for that model. |
+| `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
+| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. |
 
 ## `rf_config.json` and `xgb_config.json`
 

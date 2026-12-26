@@ -16,7 +16,7 @@ python -m ml_pipeline.run_pipeline --model xgb
 python -m ml_pipeline.run_pipeline --model xgb rf
 ```
 
-All other steps run the same way: greedy imputers, top params, joint sweep,
+All other steps run the same way: model sweeps, top params, joint sweep,
 then one test score per selected model. `final_results.csv` holds only the
 selected models. With no `--model`, all models run.
 
@@ -34,23 +34,20 @@ CSV file (pipeline_config.json)
   ▼
 Split rows: train / validation / test
   │
-  ├─ train + validation ──► Step 1: greedy imputers (imputer_config.json)
-  │                           → results/imputer_sweep_results.csv
-  │                           → results/chosen_imputers.json
-  │
-  ├─ train + validation ──► Step 2: model sweeps (rf_config.json, xgb_config.json)
+  ├─ train + validation ──► Step 1: model sweeps (rf_config.json, xgb_config.json)
   │                           → results/<name>_sweep_results.csv
   │                           → results/<name>_top_params.json
   │
-  ├─ train only, K-fold ──► Step 3: joint sweep (top params × imputer combos)
+  ├─ train only, K-fold ──► Step 2: joint sweep
+  │                           top params × every imputer combo (full grid)
   │                           → results/joint_sweep_results.csv
   │
-  └─ train to fit, test ──► Step 4: final report (best config per model)
+  └─ train to fit, test ──► Step 3: final report (best config per model)
                               → saved_models/<name>_best.joblib
                               → results/final_results.csv
 ```
 
-The test set is used only in Step 4. No choice in Steps 1 to 3 looks at it.
+The test set is used only in Step 3. No choice in Steps 1 and 2 looks at it.
 
 ## Imputation strategies
 
@@ -166,7 +163,7 @@ ColumnTransformer (inside the saved model)
      OneHotEncoder         → one 0/1 column per category
 ```
 
-## Imputer selection step
+## Imputer sweep
 
 `pipeline_config.json` holds the data and split settings (`data_path`,
 `target`, `price_limit`, `drop_columns`, `sample_rows`, `test_size`,
@@ -177,65 +174,56 @@ ColumnTransformer (inside the saved model)
 
 - `imputers`: the default strategy for each numeric column.
 - `imputer_sweep`: per column, the list of strategies to test.
-- `imputer_candidates`: the strategies used to build the imputer combos.
-- `imputer_selection`: the fixed model and params used to compare them.
 
-The runner first tests each candidate for each column in `imputer_sweep`, with
-the other columns at their defaults. It uses the fixed model in
-`imputer_selection`. It keeps the strategy with the best score
-(`selection_metric`) and writes:
+The model sweeps (Step 1) use the default `imputers`. The joint sweep
+(Step 2) tests every combination of the candidates in `imputer_sweep`:
+the full grid over the swept columns. Columns outside `imputer_sweep` keep
+their default from `imputers`.
 
-- `results/imputer_sweep_results.csv`: the score of every candidate.
-- `results/chosen_imputers.json`: the chosen strategy per column.
-
-Then the model sweeps (for example `rf_config.json`) run with the chosen
-strategies.
+The joint sweep prints a warning if a column in `imputer_sweep` has no NaN in
+the training set. All candidates give the same result for such a column, so
+it is better to remove it from `imputer_sweep`.
 
 ## Second step: combine imputers and model parameters
 
-The greedy imputer step picks each column with one fixed model and the other
-columns at their defaults. So the choice is good for that model, not proven
-best for all models. The second step tests the two choices together.
+The model sweeps use the default imputers (all `median` today). The joint
+sweep then picks the imputer combination and the parameters for each model
+together.
 
 The runner does these steps:
 
 1. **Split the data three ways.** Use train, validation, and test sets
    (`test_size` and `validation_size` in `pipeline_config.json`). No
    selection step uses the test set.
-2. **Keep the greedy step as a fast filter.** It runs on the train set and
-   scores on the validation set. It gives the chosen imputer per column.
-3. **Run the model sweeps on the train set with the greedy imputers.** Score
-   them on the validation set. For each model, keep the top N parameter sets
-   (`top_n_params` in the config, default 2).
-4. **Build the imputer combinations.** The columns in `imputer_sweep` change.
-   The combos are:
-   - all columns at the greedy choice (the baseline);
-   - all columns `median`;
-   - all columns `mean`;
-   - all columns `keep_nan`;
-   - one column changed at a time from the greedy choice.
-   The names come from `imputer_candidates`. This is much smaller than the
-   full grid of every imputer for every column. For example, with two
-   columns in `imputer_sweep` and greedy choice (median, median):
+2. **Run the model sweeps on the train set with the default imputers.**
+   Score them on the validation set. For each model, keep the top N
+   parameter sets (`top_n_params` in the config, default 2).
+3. **Build the imputer combinations.** Every column in `imputer_sweep`
+   takes every candidate in its list. This is the full grid. For example,
+   with two columns and three candidates each:
 
    ```text
    combo             lote_size_m2   construction_year
-   greedy            median         median
-   all median        median         median
-   all mean          mean           mean
-   all keep_nan      keep_nan       keep_nan
-   one change        mean           median
-   one change        keep_nan       median
-   one change        median         mean
-   one change        median         keep_nan
+   1                 median         median
+   2                 median         mean
+   3                 median         keep_nan
+   4                 mean           median
+   5                 mean           mean
+   6                 mean           keep_nan
+   7                 keep_nan       median
+   8                 keep_nan       mean
+   9                 keep_nan       keep_nan
    ```
-5. **Test each top parameter set with each imputer combination** for each
+
+   The number of combos is the product of the candidate counts. With 3
+   columns and 5 candidates each, it is 125 combos.
+4. **Test each top parameter set with each imputer combination** for each
    model (the joint search).
-6. **Select with K-fold cross-validation on the train set** (`cv_folds` in
+5. **Select with K-fold cross-validation on the train set** (`cv_folds` in
    the config, default 3). Selection uses the mean fold score. Each fold
    fits its imputer on its own training part only, so there is no leakage
    between folds.
-7. **Report on the test set once.** For each model, fit its best config on
+6. **Report on the test set once.** For each model, fit its best config on
    the train set and report its score on the test set. The test score is
    used only for the report, not for any choice.
 
@@ -250,17 +238,17 @@ Output files (one row per run, written at the end of each step):
 
 `results/README.md` explains each result file.
 
-The cost grows as `models × top N × imputer combinations × K folds`. With
-the defaults (N = 2, K = 3) this stays practical. Raise them in the config
-for a finer search.
+The cost grows as `models × top N × imputer combos × K folds`. The number of
+imputer combos is the product of the candidate counts in `imputer_sweep`.
+With the defaults (N = 2, K = 3, 2 columns with 3 candidates: 9 combos) this
+stays practical. Raise them in the config for a finer search.
 
 ## Known limitation (fixed for selection)
 
 The older runner picked the best params by the test score, so the score was
-a little too optimistic. The second step above fixes the selection: greedy
-imputers and model sweeps use the validation set, the joint search uses
-cross-validation on the train set, and the test set is used only for the
-final report.
+a little too optimistic. The second step above fixes the selection: model
+sweeps use the validation set, the joint search uses cross-validation on the
+train set, and the test set is used only for the final report.
 
 ## Current state
 

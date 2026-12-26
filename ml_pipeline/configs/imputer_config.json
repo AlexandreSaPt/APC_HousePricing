@@ -16,10 +16,5 @@
   "imputer_sweep": {
     "lote_size_m2": ["median", "mean", "keep_nan"],
     "construction_year": ["median", "mean", "keep_nan"]
-  },
-  "imputer_candidates": ["median", "mean", "keep_nan"],
-  "imputer_selection": {
-    "model": "ml_pipeline.models.xgb_model:XGBModel",
-    "params": {"n_estimators": 300, "learning_rate": 0.05, "max_depth": 6}
   }
 }
