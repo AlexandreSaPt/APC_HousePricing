@@ -11,6 +11,7 @@
   "random_state": 42,
   "selection_metric": "mae",
   "saved_models_dir": "ml_pipeline/saved_models",
+  "results_dir": "ml_pipeline/results",
   "num_cols": [
     "area_bruta_m2",
     "area_util_m2",

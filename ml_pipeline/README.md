@@ -26,6 +26,32 @@ uses a random subset of that size. Set it to `null` to use the full dataset.
 
 `configs/README.md` explains each parameter in the config files.
 
+## Pipeline at a glance
+
+```text
+CSV file (pipeline_config.json)
+  │  drop_columns, price_limit, drop rows with no target, sample_rows
+  ▼
+Split rows: train / validation / test
+  │
+  ├─ train + validation ──► Step 1: greedy imputers (imputer_config.json)
+  │                           → results/imputer_sweep_results.csv
+  │                           → results/chosen_imputers.json
+  │
+  ├─ train + validation ──► Step 2: model sweeps (rf_config.json, xgb_config.json)
+  │                           → results/<name>_sweep_results.csv
+  │                           → results/<name>_top_params.json
+  │
+  ├─ train only, K-fold ──► Step 3: joint sweep (top params × imputer combos)
+  │                           → results/joint_sweep_results.csv
+  │
+  └─ train to fit, test ──► Step 4: final report (best config per model)
+                              → saved_models/<name>_best.joblib
+                              → results/final_results.csv
+```
+
+The test set is used only in Step 4. No choice in Steps 1 to 3 looks at it.
+
 ## Imputation strategies
 
 Some columns have missing values (NaN). An imputation strategy fills those
@@ -81,7 +107,9 @@ ml_pipeline/
 │   ├── rf_config.json
 │   ├── xgb_config.json
 │   └── README.md                # explains each config parameter
-├── saved_models/                # generated model files and result CSVs
+├── saved_models/                # generated model files (.joblib)
+├── results/                     # generated result files (.csv and .json)
+│   └── README.md                # explains each result file
 ├── analysis/
 │   └── visualize.ipynb
 ├── base_trainer.py
@@ -119,6 +147,25 @@ filled that cell, 0 if the original value was present.
   `base_imputer.py`. New imputers that fill NaN get it automatically.
 - The marker column is not scaled (it stays 0/1).
 
+The preprocessor output looks like this:
+
+```text
+ColumnTransformer (inside the saved model)
+│
+├─ numeric column, imputer median or mean
+│    impute → scale        → <column>
+│    impute → 0/1 marker   → <column>_imputed
+│
+├─ numeric column, imputer keep_nan
+│    fill nothing → scale  → <column>  (NaN stays, no marker)
+│
+├─ binary column
+│    passthrough           → <column>
+│
+└─ categorical column
+     OneHotEncoder         → one 0/1 column per category
+```
+
 ## Imputer selection step
 
 `pipeline_config.json` holds the data and split settings (`data_path`,
@@ -138,8 +185,8 @@ the other columns at their defaults. It uses the fixed model in
 `imputer_selection`. It keeps the strategy with the best score
 (`selection_metric`) and writes:
 
-- `saved_models/imputer_sweep_results.csv`: the score of every candidate.
-- `saved_models/chosen_imputers.json`: the chosen strategy per column.
+- `results/imputer_sweep_results.csv`: the score of every candidate.
+- `results/chosen_imputers.json`: the chosen strategy per column.
 
 Then the model sweeps (for example `rf_config.json`) run with the chosen
 strategies.
@@ -168,7 +215,20 @@ The runner does these steps:
    - all columns `keep_nan`;
    - one column changed at a time from the greedy choice.
    The names come from `imputer_candidates`. This is much smaller than the
-   full grid of every imputer for every column.
+   full grid of every imputer for every column. For example, with two
+   columns in `imputer_sweep` and greedy choice (median, median):
+
+   ```text
+   combo             lote_size_m2   construction_year
+   greedy            median         median
+   all median        median         median
+   all mean          mean           mean
+   all keep_nan      keep_nan       keep_nan
+   one change        mean           median
+   one change        keep_nan       median
+   one change        median         mean
+   one change        median         keep_nan
+   ```
 5. **Test each top parameter set with each imputer combination** for each
    model (the joint search).
 6. **Select with K-fold cross-validation on the train set** (`cv_folds` in
@@ -179,14 +239,16 @@ The runner does these steps:
    the train set and report its score on the test set. The test score is
    used only for the report, not for any choice.
 
-Output files:
+Output files (one row per run, written at the end of each step):
 
-- `<name>_top_params.json`: the top N parameter sets per model.
-- `joint_sweep_results.csv`: one row per model, parameter set, and imputer
-  combination, with the mean cross-validation metrics and the fold scores.
-- `final_results.csv`: one row per model, with its best config, CV score,
-  and test score.
-- `<name>_best.joblib`: the best config of each model, fitted on train.
+- In `saved_models/`: `<name>_best.joblib`, the best config of each model,
+  fitted on train.
+- In `results/`: the CSV and JSON result files, for example
+  `final_results.csv` (one row per model, with its best config, CV score,
+  and test score) and `joint_sweep_results.csv` (one row per model,
+  parameter set, and imputer combination).
+
+`results/README.md` explains each result file.
 
 The cost grows as `models × top N × imputer combinations × K folds`. With
 the defaults (N = 2, K = 3) this stays practical. Raise them in the config

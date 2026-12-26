@@ -57,7 +57,7 @@ def make_preprocessor_factory(columns, pipeline_config, imputers):
 
 
 def select_imputers(
-    pipeline_config, imputer_config, X_train, X_val, y_train, y_val, output_dir
+    pipeline_config, imputer_config, X_train, X_val, y_train, y_val, results_dir
 ):
     """Test each imputer candidate per column with one fixed model."""
     imputers = dict(imputer_config["imputers"])
@@ -89,8 +89,8 @@ def select_imputers(
         imputers[column] = best["imputer"]
         print(f"imputer {column}: best '{best['imputer']}' ({metric}={best['score']:.4f})")
 
-    pd.DataFrame(rows).to_csv(output_dir / "imputer_sweep_results.csv", index=False)
-    (output_dir / CHOSEN_IMPUTERS_NAME).write_text(
+    pd.DataFrame(rows).to_csv(results_dir / "imputer_sweep_results.csv", index=False)
+    (results_dir / CHOSEN_IMPUTERS_NAME).write_text(
         json.dumps(imputers, indent=2), encoding="utf-8"
     )
     return imputers
@@ -98,7 +98,7 @@ def select_imputers(
 
 def run_model_sweeps(
     pipeline_config,
-    output_dir,
+    results_dir,
     X_train,
     y_train,
     X_val,
@@ -143,7 +143,7 @@ def run_model_sweeps(
             print(f"  {params} -> {metric}={scores[metric]:.4f}")
 
         pd.DataFrame(rows).to_csv(
-            output_dir / f"{name}_sweep_results.csv", index=False
+            results_dir / f"{name}_sweep_results.csv", index=False
         )
 
         ranked = sorted(
@@ -157,7 +157,7 @@ def run_model_sweeps(
             )
         )
         top_params = [{key: row[key] for key in param_keys} for row in top_rows]
-        (output_dir / f"{name}_top_params.json").write_text(
+        (results_dir / f"{name}_top_params.json").write_text(
             json.dumps(top_params, indent=2), encoding="utf-8"
         )
         for params, row in zip(top_params, top_rows):
@@ -228,7 +228,7 @@ def score_folds(model, X_train, y_train, folds, random_state):
 def run_joint_sweep(
     pipeline_config,
     imputer_config,
-    output_dir,
+    results_dir,
     model_results,
     imputers,
     X_train,
@@ -295,12 +295,19 @@ def run_joint_sweep(
                         "imputers": trial_imputers,
                     }
 
-    pd.DataFrame(rows).to_csv(output_dir / "joint_sweep_results.csv", index=False)
+    pd.DataFrame(rows).to_csv(results_dir / "joint_sweep_results.csv", index=False)
     return best_per_model
 
 
 def run_final(
-    pipeline_config, output_dir, best_per_model, X_train, y_train, X_test, y_test
+    pipeline_config,
+    results_dir,
+    saved_models_dir,
+    best_per_model,
+    X_train,
+    y_train,
+    X_test,
+    y_test,
 ):
     """Fit each model winner on train, report on test once, and save it."""
     metric = pipeline_config["selection_metric"]
@@ -315,7 +322,7 @@ def run_final(
         )
         trainer.train(X_train, y_train)
         test_scores = trainer.evaluate(X_test, y_test)
-        trainer.save(output_dir / f"{name}_best.joblib")
+        trainer.save(saved_models_dir / f"{name}_best.joblib")
 
         rows.append(
             {
@@ -331,7 +338,7 @@ def run_final(
             f"cv_{metric}={best['score']:.4f} test_{metric}={test_scores[metric]:.4f}"
         )
 
-    pd.DataFrame(rows).to_csv(output_dir / "final_results.csv", index=False)
+    pd.DataFrame(rows).to_csv(results_dir / "final_results.csv", index=False)
 
 
 def parse_args():
@@ -354,8 +361,10 @@ def main():
     args = parse_args()
     pipeline_config = load_config()
     imputer_config = load_imputer_config()
-    output_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
-    output_dir.mkdir(parents=True, exist_ok=True)
+    saved_models_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
+    results_dir = PROJECT_ROOT / pipeline_config["results_dir"]
+    saved_models_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
 
     X, y = load_dataset(pipeline_config)
     X_train, X_val, X_test, y_train, y_val, y_test = split_data(
@@ -369,7 +378,7 @@ def main():
         X_val,
         y_train,
         y_val,
-        output_dir,
+        results_dir,
     )
     preprocessor_factory = make_preprocessor_factory(
         X_train.columns, pipeline_config, imputers
@@ -377,7 +386,7 @@ def main():
 
     model_results = run_model_sweeps(
         pipeline_config,
-        output_dir,
+        results_dir,
         X_train,
         y_train,
         X_val,
@@ -388,14 +397,21 @@ def main():
     best_per_model = run_joint_sweep(
         pipeline_config,
         imputer_config,
-        output_dir,
+        results_dir,
         model_results,
         imputers,
         X_train,
         y_train,
     )
     run_final(
-        pipeline_config, output_dir, best_per_model, X_train, y_train, X_test, y_test
+        pipeline_config,
+        results_dir,
+        saved_models_dir,
+        best_per_model,
+        X_train,
+        y_train,
+        X_test,
+        y_test,
     )
 
 

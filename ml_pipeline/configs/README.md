@@ -8,6 +8,18 @@ This folder holds the JSON settings for the pipeline.
 
 `pipeline_config.json` and `imputer_config.json` are read by `load_config()` and `load_imputer_config()` in `ml_pipeline/data.py`.
 
+```text
+pipeline_config.json ──► data load and split, feature columns, selection metric,
+                         top_n_params, cv_folds, saved_models_dir, results_dir
+imputer_config.json ──► default imputer per column, imputer sweep,
+                         imputer candidates, fixed model for the greedy step
+rf_config.json ───────► RandomForest model sweep
+xgb_config.json ──────► XGBoost model sweep
+```
+
+The model sweep reads every `*_config.json` file in this folder, except
+`pipeline_config.json` and `imputer_config.json`.
+
 ## `pipeline_config.json`
 
 ### Data
@@ -43,7 +55,8 @@ Rows are split three ways: train, validation, and test.
 | --- | --- |
 | `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. |
 | `top_n_params` | How many best parameter sets per model, from the validation sweep, go to the joint search. |
-| `saved_models_dir` | Output folder for the trained models and the result CSV files, from the project root. |
+| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. |
+| `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. |
 
 ## `imputer_config.json`
 
@@ -65,7 +78,7 @@ An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the f
 
 ## `rf_config.json` and `xgb_config.json`
 
-Every `*_config.json` file, except `pipeline_config.json` and `imputer_config.json`, is read as a model sweep.
+Each `*_config.json` model file has these keys:
 
 | Parameter | Meaning |
 | --- | --- |
