@@ -1,0 +1,30 @@
+{
+  "data_path": "data/dataset_trabalhado.csv",
+  "target": "price_eur",
+  "price_limit": 10000000,
+  "drop_columns": ["id"],
+  "sample_rows": 50,
+  "test_size": 0.2,
+  "validation_size": 0.2,
+  "cv_folds": 3,
+  "top_n_params": 2,
+  "random_state": 42,
+  "selection_metric": "mae",
+  "saved_models_dir": "ml_pipeline/saved_models",
+  "results_dir": "ml_pipeline/results",
+  "num_cols": [
+    "area_bruta_m2",
+    "area_util_m2",
+    "lote_size_m2",
+    "bedrooms",
+    "bathrooms",
+    "construction_year",
+    "floor_number",
+    "number_of_floors",
+    "latitude",
+    "longitude",
+    "lat_lon_sum",
+    "energy_class"
+  ],
+  "cat_cols": ["type_of_moradia"]
+}
