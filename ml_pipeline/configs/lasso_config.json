@@ -1,0 +1,12 @@
+{
+  "model": "ml_pipeline.models.lasso_model:LassoModel",
+  "params": {
+    "nan_fill": "mean",
+    "max_iter": 5000
+  },
+  "sweep": {
+    "alpha": [0.001, 0.01, 0.1, 1.0],
+    "fit_intercept": [true, false],
+    "positive": [false, true]
+  }
+}
