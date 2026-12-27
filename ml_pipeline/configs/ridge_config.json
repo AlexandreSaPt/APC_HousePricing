@@ -1,7 +1,8 @@
 {
   "model": "ml_pipeline.models.ridge_model:RidgeModel",
   "params": {
-    "nan_fill": "mean"
+    "nan_fill": "mean",
+    "target_transform": "log1p"
   },
   "sweep": {
     "alpha": [0.01, 0.1, 1.0, 10.0, 100.0],
