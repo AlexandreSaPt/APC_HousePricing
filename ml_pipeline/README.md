@@ -30,7 +30,7 @@ uses a random subset of that size. Set it to `null` to use the full dataset.
 
 ```text
 CSV file (pipeline_config.json)
-  │  drop_columns, price_limit, drop rows with no target, sample_rows
+  │  drop_columns, cleaning, price_limit, drop rows with no target, sample_rows
   ▼
 Split rows: train / validation / test
   │  each fit adds derived_columns inside its own pipeline

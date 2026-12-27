@@ -3,7 +3,27 @@
   "target": "price_eur",
   "price_limit": 10000000,
   "drop_columns": ["id"],
-  "sample_rows": 50,
+  "cleaning": {
+    "max_values": {
+      "area_bruta_m2": 2000,
+      "area_util_m2": 500,
+      "lote_size_m2": 100000,
+      "bedrooms": 10,
+      "bathrooms": 10
+    },
+    "price_per_area": {
+      "area_column": "area_util_m2",
+      "min": 500,
+      "max": 15000
+    },
+    "to_nan": [
+      {"column": "construction_year", "min": 1900},
+      {"column": "lote_size_m2", "less_than_column": "area_bruta_m2"}
+    ],
+    "drop_exact_duplicates": true,
+    "median_price_for_feature_duplicates": true
+  },
+  "sample_rows": null,
   "test_size": 0.2,
   "validation_size": 0.2,
   "cv_folds": 3,
