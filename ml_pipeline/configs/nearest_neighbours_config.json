@@ -1,0 +1,11 @@
+{
+    "name": "Nearest_Neighbours",
+    "model": "ml_pipeline.models.NN_baseline:NearestNeighboursModel",
+    "params": {
+      "p": 2
+    },
+    "sweep": {
+      "n_neighbors": [3, 5, 10, 20],
+      "weights": ["uniform", "distance"]
+    }
+  }

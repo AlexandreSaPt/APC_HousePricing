@@ -23,6 +23,7 @@ from ml_pipeline.data import (
 from ml_pipeline.metrics import evaluate_predictions
 from ml_pipeline.preprocessing import build_preprocessor
 
+
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = BASE_DIR / "configs"
 SHARED_CONFIG_NAME = "pipeline_config.json"
@@ -169,9 +170,7 @@ def score_folds(model, X_train, y_train, folds, random_state):
     splitter = KFold(n_splits=folds, shuffle=True, random_state=random_state)
     for fit_idx, val_idx in splitter.split(X_train):
         fold_model = clone(model)
-        fold_model.fit(
-            X_train.iloc[fit_idx], y_train.iloc[fit_idx]
-        )
+        fold_model.fit(X_train.iloc[fit_idx], y_train.iloc[fit_idx])
         scores.append(
             evaluate_predictions(
                 y_train.iloc[val_idx],
@@ -190,7 +189,7 @@ def run_joint_sweep(
     X_train,
     y_train,
 ):
-    """Test the top params of each model with each imputer combo by CV.
+    """Test the top params of each model with compatible imputer combos by CV.
 
     Cross-validation runs on the train set only. Each fold fits its own
     imputer on its training part. Returns the best config per model.
@@ -204,13 +203,26 @@ def run_joint_sweep(
     rows = []
     best_per_model = {}
     for name, info in model_results.items():
+        model_combos = combos
+        if name == "Nearest_Neighbours":
+            model_combos = [
+                combo for combo in combos if "keep_nan" not in combo.values()
+            ]
+            if not model_combos:
+                raise ValueError(
+                    "Nearest_Neighbours needs at least one imputer "
+                    "combination without 'keep_nan'."
+                )
+
         trainer_cls = load_trainer_class(info["class"])
         print(
             f"=== {name}: joint sweep "
-            f"({len(info['params'])} params x {len(combos)} combos x {folds} folds) ==="
+            f"({len(info['params'])} params x {len(model_combos)} combos "
+            f"x {folds} folds) ==="
         )
+
         for params in info["params"]:
-            for trial_imputers in combos:
+            for trial_imputers in model_combos:
                 factory = make_preprocessor_factory(
                     X_train.columns, pipeline_config, trial_imputers
                 )
