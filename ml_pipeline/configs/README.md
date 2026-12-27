@@ -27,12 +27,25 @@ The model sweep reads every `*_config.json` file in this folder, except
 | --- | --- |
 | `data_path` | Path to the input CSV, from the project root. |
 | `target` | Name of the target column to predict. |
-| `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. |
+| `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. Applied after cleaning. |
 | `drop_columns` | List of columns to drop from the features before the split. |
+| `cleaning` | Optional data cleaning rules. Applied after `drop_columns` and before the split. See below. |
 | `sample_rows` | Use a random subset of this many rows. `null` uses all rows. Small values are for quick pipeline tests, not for real results. |
 | `num_cols` | Numeric columns. Each one is imputed, then scaled. |
 | `cat_cols` | Categorical columns. Each one is one-hot encoded. |
 | `derived_columns` | Columns the pipeline builds from other columns. List of `{"column", "formula"}` rules. Formulas use column names, numbers and `+ - * /` only. Each derived column must be in `num_cols` or `cat_cols`; a numeric one also needs an entry in `imputer_config.json`. Input columns must exist in the CSV. Do not use the target in a formula. If the CSV has the same column, list it in `drop_columns` so the pipeline builds it fresh. |
+
+### Data cleaning
+
+`cleaning` is optional. All keys are optional. Missing keys mean no cleaning.
+
+| Key | Meaning |
+| --- | --- |
+| `max_values` | Object of `column: max`. Drops rows where the column is above the max. Keeps NaN. |
+| `price_per_area` | Object with `area_column`, `min`, `max`. Drops rows where `target / area_column` is outside the range. Keeps rows with a missing area. |
+| `to_nan` | List of rules that set bad values to NaN instead of dropping the row. A rule has `column` and one or more of `min` (values below become NaN), `max` (values above become NaN), `less_than_column` (values below another column become NaN). |
+| `drop_exact_duplicates` | If `true`, drops rows that are exact copies in every column. |
+| `median_price_for_feature_duplicates` | If `true`, groups rows with the same feature values and keeps one row with the median target. This stops the same property from appearing in both train and test. |
 
 ### Split and cross-validation
 

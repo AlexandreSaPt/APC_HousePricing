@@ -18,12 +18,62 @@ def load_imputer_config(path=IMPUTER_CONFIG_PATH):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _apply_cleaning(df, config):
+    """Apply the optional data cleaning rules from the pipeline config."""
+    cleaning = config.get("cleaning")
+    if not cleaning:
+        return df
+    target = config["target"]
+
+    for col, max_value in cleaning.get("max_values", {}).items():
+        if col in df.columns:
+            df = df[df[col].isna() | (df[col] <= max_value)]
+
+    price_area = cleaning.get("price_per_area")
+    if price_area and price_area["area_column"] in df.columns:
+        area = df[price_area["area_column"]]
+        ratio = df[target] / area
+        keep = area.isna() | (
+            (ratio >= price_area["min"]) & (ratio <= price_area["max"])
+        )
+        df = df[keep]
+
+    if cleaning.get("drop_exact_duplicates"):
+        df = df.drop_duplicates()
+
+    for rule in cleaning.get("to_nan", []):
+        col = rule["column"]
+        if col not in df.columns:
+            continue
+        mask = pd.Series(False, index=df.index)
+        if "min" in rule:
+            mask |= df[col] < rule["min"]
+        if "max" in rule:
+            mask |= df[col] > rule["max"]
+        if "less_than_column" in rule:
+            mask |= df[col] < df[rule["less_than_column"]]
+        if mask.any():
+            df = df.copy()
+            df[col] = df[col].astype(float)
+            df.loc[df[col].notna() & mask, col] = float("nan")
+
+    if cleaning.get("median_price_for_feature_duplicates"):
+        feature_cols = [c for c in df.columns if c != target]
+        df = df.groupby(feature_cols, dropna=False, as_index=False, sort=False)[
+            target
+        ].median()
+
+    return df.reset_index(drop=True)
+
+
 def load_dataset(config):
     """Load the CSV, apply shared filters, and return X and y."""
     df = pd.read_csv(PROJECT_ROOT / config["data_path"])
 
     drop_cols = [c for c in config.get("drop_columns", []) if c in df.columns]
     df = df.drop(columns=drop_cols)
+
+    df = _apply_cleaning(df, config)
 
     limit = config.get("price_limit")
     if limit is not None:
