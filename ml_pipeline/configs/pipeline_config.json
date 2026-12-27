@@ -26,5 +26,8 @@
     "lat_lon_sum",
     "energy_class"
   ],
-  "cat_cols": ["type_of_moradia"]
+  "cat_cols": ["type_of_moradia"],
+  "derived_columns": [
+    {"column": "lat_lon_sum", "formula": "latitude + longitude"}
+  ]
 }
