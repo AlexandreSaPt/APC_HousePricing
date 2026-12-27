@@ -2,6 +2,7 @@
   "model": "ml_pipeline.models.lasso_model:LassoModel",
   "params": {
     "nan_fill": "mean",
+    "target_transform": "log1p",
     "max_iter": 5000
   },
   "sweep": {
