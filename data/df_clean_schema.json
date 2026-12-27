@@ -11,7 +11,6 @@
     "number_of_floors": "float64",
     "latitude": "float64",
     "longitude": "float64",
-    "lat_lon_sum": "float64",
     "energy_class": "int8",
     "type_of_moradia": "string",
     "area_util_missing": "int8",
