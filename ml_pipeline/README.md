@@ -33,6 +33,7 @@ CSV file (pipeline_config.json)
   │  drop_columns, price_limit, drop rows with no target, sample_rows
   ▼
 Split rows: train / validation / test
+  │  each fit adds derived_columns inside its own pipeline
   │
   ├─ train + validation ──► Step 1: model sweeps (rf_config.json, xgb_config.json)
   │                           → results/<name>_sweep_results.csv
@@ -94,7 +95,8 @@ ml_pipeline/
 ├── preprocessing/
 │   ├── column_imputer.py        # sklearn transformer: one column + one imputer
 │   ├── column_imputed_indicator.py # 0/1 column: 1 where a value was imputed
-│   └── preprocessor.py          # builds the ColumnTransformer from config
+│   ├── derived_columns.py       # sklearn transformer: adds columns from formulas
+│   └── preprocessor.py          # builds the preprocessor from config
 ├── models/
 │   ├── rf_model.py
 │   └── xgb_model.py
@@ -163,12 +165,47 @@ ColumnTransformer (inside the saved model)
      OneHotEncoder         → one 0/1 column per category
 ```
 
+## Derived columns
+
+`derived_columns` in `pipeline_config.json` lists columns that the pipeline
+builds from other columns. Each rule has a `column` name and a `formula`:
+
+```json
+"derived_columns": [
+  {"column": "lat_lon_sum", "formula": "latitude + longitude"}
+]
+```
+
+- A formula uses column names, numbers and the operators `+ - * /` only.
+  Parentheses are allowed.
+- The input columns must exist in the CSV.
+- A formula must use feature columns only. The target column is not in `X`,
+  so a formula that uses it fails with an error.
+- Each derived column must be listed in `num_cols` or `cat_cols`. A
+  numeric derived column also needs an entry in `imputer_config.json`.
+- `DerivedColumns` runs first in the preprocessor, before the column
+  handling. It learns nothing from the data. It runs inside each
+  cross-validation fold and is saved inside the `.joblib` model.
+- If the CSV has a column with the same name, add it to `drop_columns`.
+  The pipeline then drops the CSV copy and builds the column fresh.
+
+The preprocessor output with derived columns looks like this:
+
+```text
+Pipeline (inside the saved model)
+│
+├─ derive: DerivedColumns     add <column> from formula
+│
+└─ columns: ColumnTransformer (impute, scale, markers, passthrough, one-hot)
+```
+
 ## Imputer sweep
 
 `pipeline_config.json` holds the data and split settings (`data_path`,
 `target`, `price_limit`, `drop_columns`, `sample_rows`, `test_size`,
 `validation_size`, `random_state`), the feature columns (`num_cols`,
-`cat_cols`), the metric, `top_n_params`, and `cv_folds`.
+`cat_cols`), the derived column rules (`derived_columns`), the metric,
+`top_n_params`, and `cv_folds`.
 
 `imputer_config.json` holds the imputer settings:
 

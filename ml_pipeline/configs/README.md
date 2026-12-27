@@ -32,6 +32,7 @@ The model sweep reads every `*_config.json` file in this folder, except
 | `sample_rows` | Use a random subset of this many rows. `null` uses all rows. Small values are for quick pipeline tests, not for real results. |
 | `num_cols` | Numeric columns. Each one is imputed, then scaled. |
 | `cat_cols` | Categorical columns. Each one is one-hot encoded. |
+| `derived_columns` | Columns the pipeline builds from other columns. List of `{"column", "formula"}` rules. Formulas use column names, numbers and `+ - * /` only. Each derived column must be in `num_cols` or `cat_cols`; a numeric one also needs an entry in `imputer_config.json`. Input columns must exist in the CSV. Do not use the target in a formula. If the CSV has the same column, list it in `drop_columns` so the pipeline builds it fresh. |
 
 ### Split and cross-validation
 
