@@ -2,7 +2,7 @@
   "data_path": "data/dataset_trabalhado.csv",
   "target": "price_eur",
   "price_limit": 10000000,
-  "drop_columns": ["id"],
+  "drop_columns": ["id", "lat_lon_sum"],
   "sample_rows": 50,
   "test_size": 0.2,
   "validation_size": 0.2,
@@ -26,5 +26,8 @@
     "lat_lon_sum",
     "energy_class"
   ],
-  "cat_cols": ["type_of_moradia"]
+  "cat_cols": ["type_of_moradia"],
+  "derived_columns": [
+    {"column": "lat_lon_sum", "formula": "latitude + longitude"}
+  ]
 }

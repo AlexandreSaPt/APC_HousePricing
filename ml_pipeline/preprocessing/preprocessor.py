@@ -7,6 +7,7 @@ from ml_pipeline.preprocessing.column_imputer import ColumnImputer
 from ml_pipeline.preprocessing.column_imputed_indicator import (
     ColumnImputedIndicator,
 )
+from ml_pipeline.preprocessing.derived_columns import DerivedColumns
 
 
 def build_preprocessor(columns, config, imputers):
@@ -17,7 +18,17 @@ def build_preprocessor(columns, config, imputers):
     """
     num_cols = config["num_cols"]
     cat_cols = config["cat_cols"]
+    derived_rules = config.get("derived_columns", [])
     bin_cols = [c for c in columns if c not in num_cols and c not in cat_cols]
+
+    # Each derived column must be routed through the normal column handling.
+    # A formula must use feature columns only; the target is not in X.
+    for rule in derived_rules:
+        col = rule["column"]
+        if col not in num_cols and col not in cat_cols:
+            raise ValueError(
+                f"Derived column '{col}' must be listed in num_cols or cat_cols."
+            )
 
     transformers = []
     for col in num_cols:
@@ -47,4 +58,12 @@ def build_preprocessor(columns, config, imputers):
     transformers.append(
         ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols)
     )
-    return ColumnTransformer(transformers)
+    column_transformer = ColumnTransformer(transformers)
+    if not derived_rules:
+        return column_transformer
+    return Pipeline(
+        [
+            ("derive", DerivedColumns(derived_rules)),
+            ("columns", column_transformer),
+        ]
+    )
