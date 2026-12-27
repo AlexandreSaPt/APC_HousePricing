@@ -5,7 +5,6 @@
     "target_transform": "log1p"
   },
   "sweep": {
-    "target_transform": ["none", "log1p"],
     "fit_intercept": [true, false],
     "positive": [false, true]
   }
