@@ -8,15 +8,22 @@ from ml_pipeline.base_trainer import BaseModelTrainer
 class LinearRegressionModel(BaseModelTrainer):
     """Ordinary least squares linear regression trainer.
 
-    The preprocessor can keep NaN when the imputer is ``keep_nan``.
-    LinearRegression cannot fit NaN, so the estimator fills any remaining
-    NaN with the column mean. When there is no NaN, this step does nothing.
+    The ``nan_fill`` parameter controls the NaN handling, so the config
+    decides it, not this class. When ``nan_fill`` is set (for example
+    ``"mean"``), any NaN left by a ``keep_nan`` imputer is filled with that
+    SimpleImputer strategy. When it is ``null``, no fill is added and
+    LinearRegression fails if the preprocessor keeps NaN.
     """
 
     def build_estimator(self):
+        params = dict(self.params)
+        nan_fill = params.pop("nan_fill", None)
+        estimator = LinearRegression(**params)
+        if nan_fill is None:
+            return estimator
         return Pipeline(
             [
-                ("nan_fill", SimpleImputer(strategy="mean")),
-                ("regressor", LinearRegression(**self.params)),
+                ("nan_fill", SimpleImputer(strategy=nan_fill)),
+                ("regressor", estimator),
             ]
         )
