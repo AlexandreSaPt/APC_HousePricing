@@ -3,10 +3,9 @@
   "params": {
     "nan_fill": "mean",
     "target_transform": "log1p",
-    "max_iter": 5000
+    "max_iter": 20000
   },
   "sweep": {
-    "target_transform": ["none", "log1p"],
     "alpha": [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0],
     "fit_intercept": [true, false],
     "positive": [false, true]
