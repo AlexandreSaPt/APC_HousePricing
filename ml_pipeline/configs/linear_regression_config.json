@@ -1,0 +1,8 @@
+{
+  "model": "ml_pipeline.models.linear_regression_model:LinearRegressionModel",
+  "params": {},
+  "sweep": {
+    "fit_intercept": [true, false],
+    "positive": [false, true]
+  }
+}
