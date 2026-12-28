@@ -1,0 +1,12 @@
+[
+  {
+    "p": 2,
+    "n_neighbors": 3,
+    "weights": "distance"
+  },
+  {
+    "p": 2,
+    "n_neighbors": 20,
+    "weights": "distance"
+  }
+]
