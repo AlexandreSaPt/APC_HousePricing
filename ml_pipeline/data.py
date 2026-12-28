@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -106,4 +107,99 @@ def split_data(X, y, config):
         test_size=test_size / (val_size + test_size),
         random_state=config["random_state"],
     )
+    return X_train, X_val, X_test, y_train, y_val, y_test
+
+
+def split_signature(config):
+    """Hash of everything that affects the row set or the split."""
+    data_path = config["data_path"]
+    csv_path = PROJECT_ROOT / data_path
+    try:
+        stat = csv_path.stat()
+        file_info = {"size": stat.st_size, "mtime": stat.st_mtime}
+    except OSError:
+        file_info = None
+    payload = {
+        "data_path": data_path,
+        "drop_columns": config.get("drop_columns", []),
+        "cleaning": config.get("cleaning"),
+        "price_limit": config.get("price_limit"),
+        "sample_rows": config.get("sample_rows"),
+        "random_state": config.get("random_state", 42),
+        "test_size": config.get("test_size"),
+        "validation_size": config.get("validation_size"),
+        "file": file_info,
+    }
+    text = json.dumps(payload, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _split_path(config):
+    rel = config.get("split_file", "ml_pipeline/splits/split.json")
+    return PROJECT_ROOT / rel
+
+
+def _valid_split(saved, n):
+    if not isinstance(saved, dict):
+        return False
+    train = saved.get("train")
+    val = saved.get("val")
+    test = saved.get("test")
+    if not (isinstance(train, list) and isinstance(val, list) and isinstance(test, list)):
+        return False
+    if len(train) + len(val) + len(test) != n:
+        return False
+    if len(set(train)) != len(train) or len(set(val)) != len(val) or len(set(test)) != len(test):
+        return False
+    if set(train) & set(val) or set(train) & set(test) or set(val) & set(test):
+        return False
+    if any(not isinstance(i, int) or isinstance(i, bool) or i < 0 or i >= n for i in train + val + test):
+        return False
+    return True
+
+
+def load_or_create_split(X, y, config):
+    """Reuse a saved split when the config and data are unchanged; else create and save one."""
+    sig = split_signature(config)
+    path = _split_path(config)
+    n = len(X)
+
+    if path.exists():
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            saved = None
+        if (
+            isinstance(saved, dict)
+            and saved.get("signature") == sig
+            and _valid_split(saved, n)
+        ):
+            train_idx = saved["train"]
+            val_idx = saved["val"]
+            test_idx = saved["test"]
+            print(f"Reusing saved split ({path})")
+            return (
+                X.iloc[train_idx],
+                X.iloc[val_idx],
+                X.iloc[test_idx],
+                y.iloc[train_idx],
+                y.iloc[val_idx],
+                y.iloc[test_idx],
+            )
+
+    X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y, config)
+    pos = {label: i for i, label in enumerate(X.index)}
+    train_idx = [pos[label] for label in X_train.index]
+    val_idx = [pos[label] for label in X_val.index]
+    test_idx = [pos[label] for label in X_test.index]
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {"signature": sig, "train": train_idx, "val": val_idx, "test": test_idx},
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    print(f"Created split ({path})")
     return X_train, X_val, X_test, y_train, y_val, y_test
