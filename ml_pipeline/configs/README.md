@@ -4,7 +4,7 @@ This folder holds the JSON settings for the pipeline.
 
 - `pipeline_config.json` holds the data, split, and output settings.
 - `imputer_config.json` holds the imputer settings.
-- `rf_config.json` and `xgb_config.json` hold the model class and the parameter grid for each model.
+- Every other `*_config.json` file holds one model: its class and its parameter grid.
 
 `pipeline_config.json` and `imputer_config.json` are read by `load_config()` and `load_imputer_config()` in `ml_pipeline/data.py`.
 
@@ -86,7 +86,7 @@ An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the f
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
 | `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. |
 
-## `rf_config.json` and `xgb_config.json`
+## Model config files (`*_config.json`)
 
 Each `*_config.json` model file has these keys:
 
@@ -96,3 +96,10 @@ Each `*_config.json` model file has these keys:
 | `name` (optional) | Model name used in file names. Defaults to the file name without `_config.json`. |
 | `params` | Fixed parameters for every run of the model sweep. Empty `{}` keeps the model defaults. |
 | `sweep` | Grid of parameters to try. The sweep tries every combination of the listed values. Each combination starts from `params`. |
+
+Linear model configs (`linear_regression`, `ridge`, `lasso`) also use these keys inside `params`:
+
+| Key | Meaning |
+| --- | --- |
+| `nan_fill` | SimpleImputer strategy for NaN left by a `keep_nan` imputer. `null` adds no fill. |
+| `target_transform` | Target transform: `none`, `log1p`, or `log`. Predictions and metrics stay in EUR. |
