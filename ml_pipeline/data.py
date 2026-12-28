@@ -142,18 +142,15 @@ def _split_path(config):
 def _valid_split(saved, n):
     if not isinstance(saved, dict):
         return False
-    train = saved.get("train")
-    val = saved.get("val")
-    test = saved.get("test")
+    train, val, test = saved.get("train"), saved.get("val"), saved.get("test")
     if not (isinstance(train, list) and isinstance(val, list) and isinstance(test, list)):
         return False
     if len(train) + len(val) + len(test) != n:
         return False
-    if len(set(train)) != len(train) or len(set(val)) != len(val) or len(set(test)) != len(test):
+    all_idx = train + val + test
+    if len(set(all_idx)) != len(all_idx):
         return False
-    if set(train) & set(val) or set(train) & set(test) or set(val) & set(test):
-        return False
-    if any(not isinstance(i, int) or isinstance(i, bool) or i < 0 or i >= n for i in train + val + test):
+    if any(not isinstance(i, int) or isinstance(i, bool) or i < 0 or i >= n for i in all_idx):
         return False
     return True
 
@@ -188,10 +185,9 @@ def load_or_create_split(X, y, config):
             )
 
     X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y, config)
-    pos = {label: i for i, label in enumerate(X.index)}
-    train_idx = [pos[label] for label in X_train.index]
-    val_idx = [pos[label] for label in X_val.index]
-    test_idx = [pos[label] for label in X_test.index]
+    train_idx = X.index.get_indexer(X_train.index).tolist()
+    val_idx = X.index.get_indexer(X_val.index).tolist()
+    test_idx = X.index.get_indexer(X_test.index).tolist()
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
