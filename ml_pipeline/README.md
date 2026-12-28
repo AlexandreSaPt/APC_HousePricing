@@ -30,12 +30,11 @@ uses a random subset of that size. Set it to `null` to use the full dataset.
 
 ```text
 CSV file (pipeline_config.json)
-  │  drop_columns, price_limit, drop rows with no target, sample_rows
+  │  drop_columns, cleaning, price_limit, drop rows with no target, sample_rows
   ▼
 Split rows: train / validation / test
   │  each fit adds derived_columns inside its own pipeline
-  │
-  ├─ train + validation ──► Step 1: model sweeps (rf_config.json, xgb_config.json)
+    │  ├─ train + validation ──► Step 1: model sweeps (every *_config.json except pipeline_config.json and imputer_config.json)
   │                           → results/<name>_sweep_results.csv
   │                           → results/<name>_top_params.json
   │
@@ -98,12 +97,21 @@ ml_pipeline/
 │   ├── derived_columns.py       # sklearn transformer: adds columns from formulas
 │   └── preprocessor.py          # builds the preprocessor from config
 ├── models/
+│   ├── lasso_model.py
+│   ├── linear_base.py
+│   ├── linear_regression_model.py
+│   ├── NN_baseline.py
 │   ├── rf_model.py
+│   ├── ridge_model.py
 │   └── xgb_model.py
 ├── configs/
-│   ├── pipeline_config.json     # data, split, and output settings
 │   ├── imputer_config.json      # default imputer per column + sweep + selection model
+│   ├── lasso_config.json
+│   ├── linear_regression_config.json
+│   ├── nearest_neighbours_config.json
+│   ├── pipeline_config.json     # data, split, and output settings
 │   ├── rf_config.json
+│   ├── ridge_config.json
 │   ├── xgb_config.json
 │   └── README.md                # explains each config parameter
 ├── saved_models/                # generated model files (.joblib)
