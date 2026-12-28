@@ -24,6 +24,9 @@ For a quick test of the pipeline, set `sample_rows` in
 `pipeline_config.json` to a small number (for example 1000). The loader then
 uses a random subset of that size. Set it to `null` to use the full dataset.
 
+The train/validation/test split is saved on the first run and reused on later
+runs when the config and data are unchanged. This keeps the test set fixed.
+
 `configs/README.md` explains each parameter in the config files.
 
 ## Pipeline at a glance
