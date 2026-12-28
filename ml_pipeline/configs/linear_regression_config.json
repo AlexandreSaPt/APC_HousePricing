@@ -1,0 +1,11 @@
+{
+  "model": "ml_pipeline.models.linear_regression_model:LinearRegressionModel",
+  "params": {
+    "nan_fill": "mean",
+    "target_transform": "log1p"
+  },
+  "sweep": {
+    "fit_intercept": [true, false],
+    "positive": [false, true]
+  }
+}
