@@ -1,0 +1,8 @@
+{
+  "model": "ml_pipeline.models.rf_model:RFModel",
+  "params": {},
+  "sweep": {
+    "n_estimators": [100, 300],
+    "max_depth": [null, 10, 20]
+  }
+}
