@@ -61,6 +61,7 @@ Rows are split three ways: train, validation, and test.
 | `validation_size` | Part of the rows used as validation set. A number between 0 and 1. |
 | `cv_folds` | Number of folds for the cross-validation on the train set. |
 | `random_state` | Seed for the data split, cross-validation shuffle, and model randomness. The same seed gives the same split and the same results. |
+| `split_file` | Path to the saved train/validation/test split, from the project root. The split is created on the first run and reused when the config and data are unchanged. Changing `sample_rows`, `cleaning`, or the CSV regenerates it. |
 
 ### Selection and output
 

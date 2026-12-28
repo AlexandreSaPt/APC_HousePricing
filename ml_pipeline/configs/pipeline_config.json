@@ -29,6 +29,7 @@
   "cv_folds": 3,
   "top_n_params": 2,
   "random_state": 42,
+  "split_file": "ml_pipeline/splits/split.json",
   "selection_metric": "mae",
   "saved_models_dir": "ml_pipeline/saved_models",
   "results_dir": "ml_pipeline/results",
