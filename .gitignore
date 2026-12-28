@@ -19,6 +19,9 @@ env/
 *.joblib
 *.log
 
+# Generated split
+ml_pipeline/splits/
+
 # Generated scraper artifacts
 # /data_scripts/geocode_cache.json
 # /data_scripts/porto_district_all_geocoded_map.html

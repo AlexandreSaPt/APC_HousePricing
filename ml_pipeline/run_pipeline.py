@@ -18,7 +18,7 @@ from ml_pipeline.data import (
     load_config,
     load_dataset,
     load_imputer_config,
-    split_data,
+    load_or_create_split,
 )
 from ml_pipeline.metrics import evaluate_predictions
 from ml_pipeline.preprocessing import build_preprocessor
@@ -334,7 +334,7 @@ def main():
     results_dir.mkdir(parents=True, exist_ok=True)
 
     X, y = load_dataset(pipeline_config)
-    X_train, X_val, X_test, y_train, y_val, y_test = split_data(
+    X_train, X_val, X_test, y_train, y_val, y_test = load_or_create_split(
         X, y, pipeline_config
     )
 
