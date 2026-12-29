@@ -227,7 +227,7 @@ Pipeline (inside the saved model)
 │
 ├─ derive: DerivedColumns     add <column> from formula
 │
-└─ columns: ColumnTransformer (impute, scale, markers, passthrough, one-hot)
+└─ columns: ColumnTransformer (impute, scale, markers, one-hot)
 ```
 
 ## Imputer sweep
