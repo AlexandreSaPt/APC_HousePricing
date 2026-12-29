@@ -21,7 +21,7 @@ def load_imputer_config(path=IMPUTER_CONFIG_PATH):
 
 
 def load_dataset(config):
-    """Load, merge, clean and return X and y."""
+    """Load, merge, clean, save the cleaned data, and return X and y."""
     df = load_raw_dataframe(config)
     df = apply_cleaning(df, config)
 
@@ -36,7 +36,7 @@ def load_dataset(config):
         path = PROJECT_ROOT / cleaned_path
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(path, index=False)
-        print(f"Saved cleaned data: {path} ({len(df)} rows)")
+        print(f"Saved cleaned data: {cleaned_path} ({len(df):,} rows)")
 
     sample_rows = config.get("sample_rows")
     if sample_rows is not None and len(df) > sample_rows:
