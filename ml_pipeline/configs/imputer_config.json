@@ -13,6 +13,7 @@
     "lat_lon_sum": "median",
     "energy_class": "median"
   },
+  "binary_imputer": {"name": "constant", "value": 0},
   "imputer_sweep": {
     "number_of_floors": [{"name": "constant", "value": 1}, "median"],
     "lote_size_m2": ["median", "mean"],

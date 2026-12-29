@@ -157,9 +157,16 @@ model and predict on raw rows without repeating the imputation.
 
 ## Imputed-value indicator
 
-For each numeric column whose imputer fills missing values (`median`, `mean`,
-`constant`), the preprocessor adds a binary column `<column>_imputed`: 1 if
-the imputer filled that cell, 0 if the original value was present.
+For each numeric column and each binary flag column whose imputer fills missing
+values (`median`, `mean`, `constant`), the preprocessor adds a binary column
+`<column>_imputed`: 1 if the imputer filled that cell, 0 if the original value
+was present.
+
+Binary flags are missing when the listing text does not mention the feature.
+They use the fixed `binary_imputer` from `imputer_config.json` (constant `0`)
+and are not swept. Each flag gets its own `_imputed` marker. `type_of_moradia`
+missing matches become the `unknown` category during cleaning; one-hot
+encoding gives `unknown` its own column.
 
 - Columns with `keep_nan` get **no** marker column, because nothing is imputed.
 - The marker is always added (fixed, not swept).
@@ -181,10 +188,11 @@ ColumnTransformer (inside the saved model)
 ├─ numeric column, imputer keep_nan
 │    fill nothing → scale  → <column>  (NaN stays, no marker)
 │
-├─ binary column
-│    passthrough           → <column>
+├─ binary column, fixed binary_imputer (constant 0)
+│    impute                → <column>
+│    impute → 0/1 marker   → <column>_imputed
 │
-└─ categorical column
+└─ categorical column (type_of_moradia, with unknown category)
      OneHotEncoder         → one 0/1 column per category
 ```
 
@@ -272,8 +280,9 @@ The runner does these steps:
    ```
 
    The number of combos is the product of the candidate counts. The current
-   config sweeps all 8 columns with 2 candidates each, so it has
-   `2^8 = 256` combos. With 3 columns and 5 candidates each, it is 125 combos.
+   config sweeps 8 numeric columns with 2 candidates each, so it has
+   `2^8 = 256` combos. Binary flags are not swept. With 3 columns and 5
+   candidates each, it is 125 combos.
 4. **Test each top parameter set with each imputer combination** for each
    model (the joint search).
 5. **Select with K-fold cross-validation on the train set** (`cv_folds` in
@@ -297,8 +306,9 @@ Output files (one row per run, written at the end of each step):
 
 The cost grows as `models × top N × imputer combos × K folds`. The number of
 imputer combos is the product of the candidate counts in `imputer_sweep`.
-With the current sweep (N = 2, K = 3, 8 columns with 2 candidates: 256 combos),
-the grid is much larger. Add candidates only when you accept the extra runtime.
+With the current sweep (N = 2, K = 3, 8 numeric columns with 2 candidates:
+256 combos), the grid is much larger. Add candidates only when you accept the
+extra runtime.
 
 ## Known limitation (fixed for selection)
 
@@ -313,14 +323,17 @@ Generic imputers `median`, `mean`, `constant`, and `keep_nan` are implemented
 and used inside the saved pipeline. Missing `area_util_m2` is not filled from
 `area_bruta_m2`: it stays as NaN and is handled by the configured imputer
 (median by default). `floor_number` uses constant `0` and `number_of_floors`
-uses constant `1`. `mode` and other column-specific imputers are not written
-yet. Cleaning lives in `ml_pipeline/cleaning/clean.py` and is configured in
-`pipeline_config.json`; the pipeline reads the parser output
-(`data/idealista_w_all_features.csv`) and merges the existing coordinates from
-`data/idealista_geocoded.csv` by id. The cleaned, merged data is saved to
-`data/dataset_trabalhado.csv` before sampling and the split. The notebook
-folder is not used by the workflow and the notebook export cells are retired.
-The second selection step (joint model + imputer search with cross-validation)
-is implemented in `run_pipeline.py`. The imputed-value indicator is implemented
-too: every column with an imputer that fills NaN gets a `<column>_imputed`
-column.
+uses constant `1`. Binary flags use the fixed `binary_imputer` constant `0`
+and are not swept; their missing values stay NaN in the cleaned data and get
+`_imputed` markers inside the pipeline. `type_of_moradia` missing matches are
+mapped to the `unknown` category during cleaning. `mode` and other
+column-specific imputers are not written yet. Cleaning lives in
+`ml_pipeline/cleaning/clean.py` and is configured in `pipeline_config.json`;
+the pipeline reads the parser output (`data/idealista_w_all_features.csv`) and
+merges the existing coordinates from `data/idealista_geocoded.csv` by id. The
+cleaned, merged data is saved to `data/dataset_trabalhado.csv` before sampling
+and the split. The notebook folder is not used by the workflow and the notebook
+export cells are retired. The second selection step (joint model + imputer
+search with cross-validation) is implemented in `run_pipeline.py`. The
+imputed-value indicator is implemented too: every column with an imputer that
+fills NaN gets a `<column>_imputed` column.

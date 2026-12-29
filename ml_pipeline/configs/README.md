@@ -52,8 +52,8 @@ to NaN for the imputer.
 | `numeric_columns` | Object of `column: rule` for numeric validation. A rule has `nan` (keep NaN by default), optional `min`, `max`, `exclusive_min`, `exclusive_max`, `integer`, `round_down`, and actions `invalid` and `out_of_range` (`drop` or `nan`). Drops or sets bad values to NaN. |
 | `drop_if_all_zero` | List of columns. Drops rows where all listed columns are zero. |
 | `value_maps` | Object of `column: rule` with `map`, `strip`, `lower`, and `invalid` (`nan` or `drop`). Maps text values to numbers, for example `energy_class`. |
-| `string_columns` | Object of `column: rule` with `strip` and `missing` (`drop` or `keep`). Used for `type_of_moradia`. |
-| `binary_columns` | Object with `prefixes` or `columns`, `missing_fill`, and `invalid` (`drop`, or `nan` to treat invalid values as missing and fill them with `missing_fill`). Converts flag columns to 0/1 and fills missing values. |
+| `string_columns` | Object of `column: rule` with `strip`, optional `integer_string` (convert whole numbers to text), and `missing` (`drop`, `keep`, or `fill` with `fill_value`). Used for `type_of_moradia`: missing values become the `unknown` category. |
+| `binary_columns` | Object with `prefixes` or `columns` and `invalid` (`drop` or `nan`). Converts flag columns to 0/1 float values and keeps missing values as NaN. |
 | `max_values` | Object of `column: max`. Drops rows where the column is above the max. Keeps NaN. |
 | `price_per_area` | Object with `area_column`, `min`, `max`. Drops rows where `target / area_column` is outside the range. Keeps rows with a missing area. |
 | `drop_exact_duplicates` | If `true`, drops rows that are exact copies in every column. |
@@ -62,6 +62,11 @@ to NaN for the imputer.
 
 The price-per-area outlier filter uses the fixed bounds in `price_per_area`,
 not a quantile learned from the full data.
+
+Binary flags keep their missing values as NaN after cleaning. The pipeline
+fills them later with the fixed `binary_imputer` from `imputer_config.json`
+and adds a `<column>_imputed` marker for each flag. `type_of_moradia` has no
+NaN after cleaning; rows with no match use the `unknown` category.
 
 ### Split and cross-validation
 
@@ -106,7 +111,12 @@ An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the f
 | Parameter | Meaning |
 | --- | --- |
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
-| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. |
+| `binary_imputer` | Fixed imputer for all binary flag columns (`has_*`, `is_*`, `orientacao_*`). Missing flags use the `constant` value `0`, and each flag gets a `<col>_imputed` marker. These flags are not in `imputer_sweep`: a missing flag means the listing text did not mention that feature, so a fixed, visible default is easier to explain than a large extra grid. The marker lets models tell “not found” from a real `0`. |
+| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. Binary flags and categorical `type_of_moradia` are not swept. |
+
+`type_of_moradia` has no imputer entry. Cleaning maps missing matches to the
+`unknown` category, and one-hot encoding gives that category its own column.
+The category shows that the type is unknown without guessing a house type.
 
 ## Model config files (`*_config.json`)
 

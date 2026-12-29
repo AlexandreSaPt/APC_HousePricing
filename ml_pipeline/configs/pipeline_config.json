@@ -119,11 +119,16 @@
       }
     },
     "string_columns": {
-      "type_of_moradia": {"strip": true, "missing": "drop", "required": true}
+      "type_of_moradia": {
+        "strip": true,
+        "integer_string": true,
+        "missing": "fill",
+        "fill_value": "unknown",
+        "required": true
+      }
     },
     "binary_columns": {
       "prefixes": ["has_", "is_", "orientacao_"],
-      "missing_fill": 0,
       "invalid": "drop"
     },
     "max_values": {
