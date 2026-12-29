@@ -261,23 +261,19 @@ The runner does these steps:
    parameter sets (`top_n_params` in the config, default 2).
 3. **Build the imputer combinations.** Every column in `imputer_sweep`
    takes every candidate in its list. This is the full grid. For example,
-   with two columns and three candidates each:
+   with two columns and two candidates each:
 
    ```text
-   combo             lote_size_m2   construction_year
+   combo             area_util_m2   lote_size_m2
    1                 median         median
    2                 median         mean
-   3                 median         keep_nan
-   4                 mean           median
-   5                 mean           mean
-   6                 mean           keep_nan
-   7                 keep_nan       median
-   8                 keep_nan       mean
-   9                 keep_nan       keep_nan
+   3                 mean           median
+   4                 mean           mean
    ```
 
-   The number of combos is the product of the candidate counts. With 3
-   columns and 5 candidates each, it is 125 combos.
+   The number of combos is the product of the candidate counts. The current
+   config sweeps all 8 columns with 2 candidates each, so it has
+   `2^8 = 256` combos. With 3 columns and 5 candidates each, it is 125 combos.
 4. **Test each top parameter set with each imputer combination** for each
    model (the joint search).
 5. **Select with K-fold cross-validation on the train set** (`cv_folds` in
@@ -301,8 +297,8 @@ Output files (one row per run, written at the end of each step):
 
 The cost grows as `models × top N × imputer combos × K folds`. The number of
 imputer combos is the product of the candidate counts in `imputer_sweep`.
-With the defaults (N = 2, K = 3, 2 columns with 3 candidates: 9 combos) this
-stays practical. Raise them in the config for a finer search.
+With the current sweep (N = 2, K = 3, 8 columns with 2 candidates: 256 combos),
+the grid is much larger. Add candidates only when you accept the extra runtime.
 
 ## Known limitation (fixed for selection)
 
