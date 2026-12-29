@@ -16,3 +16,10 @@ jupyter notebook column_finder.ipynb
 
 Run the notebook cells in order. It reads `../../data/raw_idealista.csv` and
 writes the processed dataset to `../../data/idealista_w_all_features.csv`.
+
+The `column_finder.py` script runs the same parser from the command line:
+`python column_finder.py`.
+
+For `floor_number`, positive floors keep their number, basements keep the
+negative number (for example `Andar -1` becomes `-1`), `Rés do chão` becomes
+`0`, and listings without floor text stay `NaN`.
