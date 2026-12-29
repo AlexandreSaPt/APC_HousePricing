@@ -210,19 +210,25 @@ def main():
     floor_pattern = r"(\d+)\s*\.?\s*º\s*andar"
     floor_contains = r"\d+\s*\.?\s*º\s*andar"
     ground_floor_pattern = r"Rés do chão"
+    negative_floor_pattern = r"Andar\s*(-\d+)"
     negative_contains = r"Andar\s*-\d+"
     df_floor_number = df_specific[
         df_specific["specific_features_raw"].str.contains(floor_contains, na=False, regex=True)
         | df_specific["specific_features_raw"].str.contains(ground_floor_pattern, na=False, regex=True)
         | df_specific["specific_features_raw"].str.contains(negative_contains, na=False, regex=True)
     ].copy()
+    positive_floor = pd.to_numeric(
+        df_floor_number["specific_features_raw"].str.extract(floor_pattern, expand=False),
+        errors="coerce",
+    )
+    negative_floor = pd.to_numeric(
+        df_floor_number["specific_features_raw"].str.extract(negative_floor_pattern, expand=False),
+        errors="coerce",
+    )
+    # Numbered floors keep their value, basements keep the negative number,
+    # and "Rés do chão" is 0. Rows without a floor match stay NaN via the id map.
     df_floor_number["floor_number"] = (
-        pd.to_numeric(
-            df_floor_number["specific_features_raw"].str.extract(floor_pattern, expand=False),
-            errors="coerce",
-        )
-        .fillna(0)
-        .astype(int)
+        positive_floor.fillna(negative_floor).fillna(0).astype(int)
     )
     df_feat["floor_number"] = df_feat["id"].map(
         df_floor_number.set_index("id")["floor_number"]
