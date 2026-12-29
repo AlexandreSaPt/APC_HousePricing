@@ -80,26 +80,6 @@ def _numeric_validate(df, column, rule, counters):
     return df
 
 
-def _apply_price_per_area_quantiles(df, cleaning, target, counters):
-    rule = cleaning.get("price_per_area_quantiles")
-    if not rule:
-        return df
-    min_ratio = rule.get("min_ratio", 10)
-    upper_quantile = rule.get("upper_quantile", 0.95)
-    price = pd.to_numeric(df[target], errors="coerce")
-    mask = pd.Series(False, index=df.index)
-    for area_column in rule.get("area_columns", []):
-        if area_column not in df.columns:
-            continue
-        area = pd.to_numeric(df[area_column], errors="coerce")
-        ratio = (price / area).replace([np.inf, -np.inf], np.nan)
-        ratio = ratio.where(area > 0)
-        upper = ratio.quantile(upper_quantile)
-        mask |= ratio.notna() & (ratio < min_ratio)
-        mask |= ratio.notna() & (ratio > upper)
-    return _drop_rows(df, mask, counters, "price_per_area_quantiles dropped")
-
-
 def _apply_to_nan_rules(df, cleaning, counters):
     for rule in cleaning.get("to_nan", []):
         column = rule["column"]
@@ -274,8 +254,6 @@ def apply_cleaning(df, config):
             else:
                 values = values.mask(invalid.loc[df.index])
             df[column] = values.fillna(fill_value).astype("int8")
-
-    df = _apply_price_per_area_quantiles(df, cleaning, target, counters)
 
     for column, max_value in cleaning.get("max_values", {}).items():
         if column in df.columns:
