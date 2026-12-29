@@ -132,7 +132,7 @@ ml_pipeline/
 ├── results/                     # generated result files (.csv and .json)
 │   └── README.md                # explains each result file
 ├── analysis/
-│   ├── missing_values.ipynb     # NaN cells: overall and per-column pie charts
+│   ├── missing_values.ipynb     # NaN cells: tables and pie charts (overall and per column)
 │   └── visualize.ipynb
 ├── base_trainer.py
 ├── data.py
