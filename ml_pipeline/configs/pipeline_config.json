@@ -5,6 +5,7 @@
     "on": "id",
     "columns": ["latitude", "longitude", "matched_address", "geocode_status"]
   },
+  "cleaned_data_path": "data/dataset_trabalhado.csv",
   "target": "price_eur",
   "price_limit": 10000000,
   "drop_columns": [

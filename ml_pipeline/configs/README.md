@@ -27,6 +27,7 @@ The model sweep reads every `*_config.json` file in this folder, except
 | --- | --- |
 | `data_path` | Path to the input CSV, from the project root. Defaults to the parser output `data/idealista_w_all_features.csv`. |
 | `merge` | Optional object with `path`, `on`, and `columns`. Reads columns from another CSV and joins them by `on` before cleaning. Used to add the existing coordinates from `data/idealista_geocoded.csv` without rerunning geocoding. |
+| `cleaned_data_path` | Path where the cleaned, merged dataset is saved before `sample_rows` and the split. Set to `null` to skip saving. Defaults to `data/dataset_trabalhado.csv`. |
 | `target` | Name of the target column to predict. |
 | `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. Applied after cleaning. |
 | `drop_columns` | List of metadata columns to drop after the `id`, `allowed_values`, and `target_numeric` cleaning rules, and before feature validation. |

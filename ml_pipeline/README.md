@@ -36,7 +36,9 @@ Parser CSV (data/idealista_w_all_features.csv)
   + coordinate merge (data/idealista_geocoded.csv) from pipeline_config.json
   │  cleaning: id/allowed_values/target checks, numeric validation,
   │  value maps, binary flags, max_values/price_per_area, to_nan, duplicates
-  │  price_limit, drop rows with no target, sample_rows
+  │  price_limit, drop rows with no target
+  │  → save cleaned data (data/dataset_trabalhado.csv) before sampling
+  │  sample_rows
   ▼
 Split rows: train / validation / test
   │  each fit adds derived_columns inside its own pipeline
@@ -130,6 +132,7 @@ ml_pipeline/
 ├── results/                     # generated result files (.csv and .json)
 │   └── README.md                # explains each result file
 ├── analysis/
+│   ├── missing_values.ipynb     # NaN cells: overall and per-column pie charts
 │   └── visualize.ipynb
 ├── base_trainer.py
 ├── data.py
@@ -318,9 +321,10 @@ uses constant `1`. `mode` and other column-specific imputers are not written
 yet. Cleaning lives in `ml_pipeline/cleaning/clean.py` and is configured in
 `pipeline_config.json`; the pipeline reads the parser output
 (`data/idealista_w_all_features.csv`) and merges the existing coordinates from
-`data/idealista_geocoded.csv` by id. The old `data/dataset_trabalhado.csv` is
-not read by the pipeline. The notebooks folder is not used by the workflow and
-the notebook export cells are retired. The second selection step
-(joint model + imputer search with cross-validation) is implemented in
-`run_pipeline.py`. The imputed-value indicator is implemented too: every
-column with an imputer that fills NaN gets a `<column>_imputed` column.
+`data/idealista_geocoded.csv` by id. The cleaned, merged data is saved to
+`data/dataset_trabalhado.csv` before sampling and the split. The notebook
+folder is not used by the workflow and the notebook export cells are retired.
+The second selection step (joint model + imputer search with cross-validation)
+is implemented in `run_pipeline.py`. The imputed-value indicator is implemented
+too: every column with an imputer that fills NaN gets a `<column>_imputed`
+column.

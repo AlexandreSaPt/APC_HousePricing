@@ -27,8 +27,9 @@ it on a map. Run the commands below from the folder shown in each section.
 5. **Clean and model.** From the project root, run
    `python -m ml_pipeline.run_pipeline`. The pipeline reads
    `data/idealista_w_all_features.csv`, merges the existing coordinates from
-   `data/idealista_geocoded.csv`, and applies the cleaning rules from
-   `ml_pipeline/configs/pipeline_config.json`.
+   `data/idealista_geocoded.csv`, applies the cleaning rules from
+   `ml_pipeline/configs/pipeline_config.json`, and saves the cleaned data to
+   `data/dataset_trabalhado.csv`.
 
 The notebooks folder is not part of this workflow. The notebook export cells
 are retired.

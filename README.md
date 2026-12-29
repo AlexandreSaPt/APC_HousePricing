@@ -16,8 +16,9 @@ The scripts in `data_scripts/` can collect listings, add location coordinates,
 and extract structured features. Their outputs are saved in `data/`.
 `ml_pipeline/` reads the parser output (`data/idealista_w_all_features.csv`),
 merges the existing coordinates from `data/idealista_geocoded.csv`, applies the
-cleaning rules from `ml_pipeline/configs/pipeline_config.json`, and runs
-imputation and models. Do not rerun geocoding unless the coordinates changed.
+cleaning rules from `ml_pipeline/configs/pipeline_config.json`, and saves the
+cleaned data to `data/dataset_trabalhado.csv`. It then runs imputation and
+models. Do not rerun geocoding unless the coordinates changed.
 
 For setup and step-by-step commands, see the [data tools guide](data_scripts/README.md)
 and the [pipeline guide](ml_pipeline/README.md).
