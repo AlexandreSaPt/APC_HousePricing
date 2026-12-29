@@ -32,8 +32,10 @@ runs when the config and data are unchanged. This keeps the test set fixed.
 ## Pipeline at a glance
 
 ```text
-CSV file (pipeline_config.json)
-  │  drop_columns, cleaning, price_limit, drop rows with no target, sample_rows
+Parser CSV + coordinate merge (pipeline_config.json)
+  │  cleaning: id/allowed_values/target checks, numeric validation,
+  │  value maps, binary flags, max_values/price_per_area, to_nan, duplicates
+  │  price_limit, drop rows with no target, sample_rows
   ▼
 Split rows: train / validation / test
   │  each fit adds derived_columns inside its own pipeline
@@ -68,7 +70,7 @@ the user gives it:
 - `median`: fill NaN with the median of the column. (implemented)
 - `mean`: fill NaN with the average of the column. (implemented)
 - `mode`: fill NaN with the most common value. (planned)
-- `constant`: fill NaN with a fixed value from the config. (planned)
+- `constant`: fill NaN with a fixed value from the config. (implemented)
 - `keep_nan`: do not fill; leave NaN in place. XGBoost accepts NaN. Modern
   scikit-learn (1.4+) also lets RandomForest accept NaN; older versions fail.
   (implemented)
@@ -81,18 +83,24 @@ Some columns need a rule that only makes sense for that column:
   strategy. (not done for now; missing values stay as NaN and the column is
   imputed like the other numeric columns)
 - `floor_number`: a missing value may mean "Rés do chão", so it can be 0.
-  (planned)
+  Implemented as the generic `constant` imputer with value `0`.
+- `number_of_floors`: missing values use the generic `constant` imputer with
+  value `1`.
 - Any other column with a known meaning.
 
 ## Folder and interface
 
 ```text
 ml_pipeline/
+├── cleaning/
+│   ├── __init__.py              # exports apply_cleaning, load_raw_dataframe
+│   └── clean.py                 # config-driven cleaning and coordinate merge
 ├── imputers/
 │   ├── __init__.py              # registry: name -> strategy class
 │   ├── base_imputer.py          # BaseImputer: fit(df, column), transform(df)
 │   ├── median_imputer.py        # "median"
 │   ├── mean_imputer.py          # "mean"
+│   ├── constant_imputer.py      # "constant"
 │   └── keep_nan_imputer.py      # "keep_nan"
 ├── preprocessing/
 │   ├── column_imputer.py        # sklearn transformer: one column + one imputer
@@ -145,9 +153,9 @@ model and predict on raw rows without repeating the imputation.
 
 ## Imputed-value indicator
 
-For each numeric column whose imputer fills missing values (`median`, `mean`),
-the preprocessor adds a binary column `<column>_imputed`: 1 if the imputer
-filled that cell, 0 if the original value was present.
+For each numeric column whose imputer fills missing values (`median`, `mean`,
+`constant`), the preprocessor adds a binary column `<column>_imputed`: 1 if
+the imputer filled that cell, 0 if the original value was present.
 
 - Columns with `keep_nan` get **no** marker column, because nothing is imputed.
 - The marker is always added (fixed, not swept).
@@ -300,11 +308,16 @@ train set, and the test set is used only for the final report.
 
 ## Current state
 
-Generic imputers `median`, `mean`, and `keep_nan` are implemented and used
-inside the saved pipeline. Missing `area_util_m2` is not filled from
+Generic imputers `median`, `mean`, `constant`, and `keep_nan` are implemented
+and used inside the saved pipeline. Missing `area_util_m2` is not filled from
 `area_bruta_m2`: it stays as NaN and is handled by the configured imputer
-(median by default). `mode`, `constant`, and column-specific imputers are
-not written yet. The second selection step (joint
-model + imputer search with cross-validation) is implemented in
+(median by default). `floor_number` uses constant `0` and `number_of_floors`
+uses constant `1`. `mode` and other column-specific imputers are not written
+yet. Cleaning lives in `ml_pipeline/cleaning/clean.py` and is configured in
+`pipeline_config.json`; the pipeline reads the parser output
+(`data/idealista_w_all_features.csv`) and merges the existing coordinates from
+`data/idealista_geocoded.csv` by id. The notebooks folder is not used by the
+workflow and the notebook export cells are retired. The second selection step
+(joint model + imputer search with cross-validation) is implemented in
 `run_pipeline.py`. The imputed-value indicator is implemented too: every
 column with an imputer that fills NaN gets a `<column>_imputed` column.

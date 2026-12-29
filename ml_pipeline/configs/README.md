@@ -25,11 +25,12 @@ The model sweep reads every `*_config.json` file in this folder, except
 
 | Parameter | Meaning |
 | --- | --- |
-| `data_path` | Path to the input CSV, from the project root. |
+| `data_path` | Path to the input CSV, from the project root. Defaults to the parser output `data/idealista_w_all_features.csv`. |
+| `merge` | Optional object with `path`, `on`, and `columns`. Reads columns from another CSV and joins them by `on` before cleaning. Used to add the existing coordinates from `data/idealista_geocoded.csv` without rerunning geocoding. |
 | `target` | Name of the target column to predict. |
 | `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. Applied after cleaning. |
-| `drop_columns` | List of columns to drop from the features before the split. |
-| `cleaning` | Optional data cleaning rules. Applied after `drop_columns` and before the split. See below. |
+| `drop_columns` | List of metadata columns to drop after the `id`, `allowed_values`, and `target_numeric` cleaning rules, and before feature validation. |
+| `cleaning` | Optional data cleaning rules. Applied before the split. See below. |
 | `sample_rows` | Use a random subset of this many rows. `null` uses all rows. Small values are for quick pipeline tests, not for real results. |
 | `num_cols` | Numeric columns. Each one is imputed, then scaled. |
 | `cat_cols` | Categorical columns. Each one is one-hot encoded. |
@@ -38,9 +39,21 @@ The model sweep reads every `*_config.json` file in this folder, except
 ### Data cleaning
 
 `cleaning` is optional. All keys are optional. Missing keys mean no cleaning.
+The rules run in the order shown below. Row filters drop rows. Rules with
+`invalid` or `out_of_range` set to `"nan"` keep the row and set the bad value
+to NaN for the imputer.
 
 | Key | Meaning |
 | --- | --- |
+| `id` | Object with `column`, `unique`, `drop_missing`, and optional `keep`. Drops missing or duplicate ids. |
+| `allowed_values` | List of `{"column", "values"}` rules. Keeps only rows whose value, after trim and lower case, is in the list. |
+| `target_numeric` | Object with optional `min`, `exclusive_min`, `max`, `exclusive_max`. Keeps rows where the target is numeric, finite, and in range. |
+| `numeric_columns` | Object of `column: rule` for numeric validation. A rule has `nan` (keep NaN by default), optional `min`, `max`, `exclusive_min`, `exclusive_max`, `integer`, `round_down`, and actions `invalid` and `out_of_range` (`drop` or `nan`). Drops or sets bad values to NaN. |
+| `drop_if_all_zero` | List of columns. Drops rows where all listed columns are zero. |
+| `value_maps` | Object of `column: rule` with `map`, `strip`, `lower`, and `invalid` (`nan` or `drop`). Maps text values to numbers, for example `energy_class`. |
+| `string_columns` | Object of `column: rule` with `strip` and `missing` (`drop` or `keep`). Used for `type_of_moradia`. |
+| `binary_columns` | Object with `prefixes` or `columns`, `missing_fill`, and `invalid` (`drop` or `nan`). Converts flag columns to 0/1 and fills missing values. |
+| `price_per_area_quantiles` | Optional object with `area_columns`, `min_ratio`, and `upper_quantile`. Drops rows where `target / area` is below the minimum ratio or above the quantile for any area column. Disabled by default. |
 | `max_values` | Object of `column: max`. Drops rows where the column is above the max. Keeps NaN. |
 | `price_per_area` | Object with `area_column`, `min`, `max`. Drops rows where `target / area_column` is outside the range. Keeps rows with a missing area. |
 | `to_nan` | List of rules that set bad values to NaN instead of dropping the row. A rule has `column` and one or more of `min` (values below become NaN), `max` (values above become NaN), `less_than_column` (values below another column become NaN). |
@@ -74,11 +87,16 @@ Rows are split three ways: train, validation, and test.
 
 ## `imputer_config.json`
 
-Imputer names: `median`, `mean`, `keep_nan`.
+Imputer names: `median`, `mean`, `constant`, `keep_nan`.
 
 - `median`: fill NaN with the column median.
 - `mean`: fill NaN with the column mean.
+- `constant`: fill NaN with a fixed value from the config, for example `{"name": "constant", "value": 0}`.
 - `keep_nan`: keep NaN values as they are.
+
+`floor_number` uses constant `0` and `number_of_floors` uses constant `1`.
+The cleaning step keeps their missing values as NaN; the imputer fills them
+inside each fold.
 
 An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
 

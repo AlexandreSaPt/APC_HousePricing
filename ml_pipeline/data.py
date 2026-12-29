@@ -2,8 +2,9 @@ import hashlib
 import json
 from pathlib import Path
 
-import pandas as pd
 from sklearn.model_selection import train_test_split
+
+from ml_pipeline.cleaning import apply_cleaning, load_raw_dataframe
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -19,62 +20,10 @@ def load_imputer_config(path=IMPUTER_CONFIG_PATH):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def _apply_cleaning(df, config):
-    """Apply the optional data cleaning rules from the pipeline config."""
-    cleaning = config.get("cleaning")
-    if not cleaning:
-        return df
-    target = config["target"]
-
-    for col, max_value in cleaning.get("max_values", {}).items():
-        if col in df.columns:
-            df = df[df[col].isna() | (df[col] <= max_value)]
-
-    price_area = cleaning.get("price_per_area")
-    if price_area and price_area["area_column"] in df.columns:
-        area = df[price_area["area_column"]]
-        ratio = df[target] / area
-        keep = area.isna() | (
-            (ratio >= price_area["min"]) & (ratio <= price_area["max"])
-        )
-        df = df[keep]
-
-    if cleaning.get("drop_exact_duplicates"):
-        df = df.drop_duplicates()
-
-    for rule in cleaning.get("to_nan", []):
-        col = rule["column"]
-        if col not in df.columns:
-            continue
-        mask = pd.Series(False, index=df.index)
-        if "min" in rule:
-            mask |= df[col] < rule["min"]
-        if "max" in rule:
-            mask |= df[col] > rule["max"]
-        if "less_than_column" in rule:
-            mask |= df[col] < df[rule["less_than_column"]]
-        if mask.any():
-            df = df.copy()
-            df[col] = df[col].astype(float)
-            df.loc[df[col].notna() & mask, col] = float("nan")
-
-    if cleaning.get("median_price_for_feature_duplicates"):
-        feature_cols = [c for c in df.columns if c != target]
-        df = df.groupby(feature_cols, dropna=False, as_index=False, sort=False)[
-            target
-        ].median()
-
-    return df.reset_index(drop=True)
-
-
 def load_dataset(config):
-    """Load the CSV, apply shared filters, and return X and y."""
-    df = pd.read_csv(PROJECT_ROOT / config["data_path"])
-
-    drop_cols = [c for c in config.get("drop_columns", []) if c in df.columns]
-    df = df.drop(columns=drop_cols)
-
-    df = _apply_cleaning(df, config)
+    """Load, merge, clean and return X and y."""
+    df = load_raw_dataframe(config)
+    df = apply_cleaning(df, config)
 
     limit = config.get("price_limit")
     if limit is not None:
@@ -110,17 +59,24 @@ def split_data(X, y, config):
     return X_train, X_val, X_test, y_train, y_val, y_test
 
 
+def _file_info(path):
+    try:
+        stat = path.stat()
+        return {"size": stat.st_size, "mtime": stat.st_mtime}
+    except OSError:
+        return None
+
+
 def split_signature(config):
     """Hash of everything that affects the row set or the split."""
     data_path = config["data_path"]
-    csv_path = PROJECT_ROOT / data_path
-    try:
-        stat = csv_path.stat()
-        file_info = {"size": stat.st_size, "mtime": stat.st_mtime}
-    except OSError:
-        file_info = None
+    files = {"data_path": _file_info(PROJECT_ROOT / data_path)}
+    merge = config.get("merge")
+    if merge:
+        files["merge_path"] = _file_info(PROJECT_ROOT / merge["path"])
     payload = {
         "data_path": data_path,
+        "merge": merge,
         "drop_columns": config.get("drop_columns", []),
         "cleaning": config.get("cleaning"),
         "price_limit": config.get("price_limit"),
@@ -128,7 +84,7 @@ def split_signature(config):
         "random_state": config.get("random_state", 42),
         "test_size": config.get("test_size"),
         "validation_size": config.get("validation_size"),
-        "file": file_info,
+        "files": files,
     }
     text = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()

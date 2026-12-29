@@ -1,9 +1,130 @@
 {
-  "data_path": "data/dataset_trabalhado.csv",
+  "data_path": "data/idealista_w_all_features.csv",
+  "merge": {
+    "path": "data/idealista_geocoded.csv",
+    "on": "id",
+    "columns": ["latitude", "longitude", "matched_address", "geocode_status"]
+  },
   "target": "price_eur",
   "price_limit": 10000000,
-  "drop_columns": ["id"],
+  "drop_columns": [
+    "id",
+    "url",
+    "operation",
+    "scraped_at",
+    "title",
+    "municipality",
+    "location",
+    "address_visibility",
+    "equipment_raw",
+    "matched_address",
+    "geocode_status"
+  ],
   "cleaning": {
+    "id": {"column": "id", "unique": true, "drop_missing": true},
+    "allowed_values": [
+      {"column": "operation", "values": ["comprar", "sale"]}
+    ],
+    "target_numeric": {"min": 0, "exclusive_min": true},
+    "numeric_columns": {
+      "area_bruta_m2": {
+        "nan": true,
+        "min": 0,
+        "integer": true,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "area_util_m2": {
+        "nan": true,
+        "min": 0,
+        "integer": true,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "bedrooms": {
+        "nan": false,
+        "min": 0,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "bathrooms": {
+        "nan": false,
+        "min": 0,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "construction_year": {
+        "nan": true,
+        "round_down": true,
+        "min": 0,
+        "exclusive_min": true,
+        "max": 2026,
+        "integer": true,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "floor_number": {
+        "nan": true,
+        "integer": true,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      },
+      "number_of_floors": {
+        "nan": true,
+        "min": 0,
+        "integer": true,
+        "invalid": "nan",
+        "out_of_range": "nan"
+      },
+      "latitude": {
+        "nan": true,
+        "min": 40.95,
+        "max": 41.48,
+        "invalid": "nan",
+        "out_of_range": "nan"
+      },
+      "longitude": {
+        "nan": true,
+        "min": -8.82,
+        "max": -7.90,
+        "invalid": "nan",
+        "out_of_range": "nan"
+      },
+      "lote_size_m2": {
+        "nan": true,
+        "min": 0,
+        "exclusive_min": true,
+        "integer": true,
+        "invalid": "drop",
+        "out_of_range": "drop"
+      }
+    },
+    "drop_if_all_zero": ["area_bruta_m2", "area_util_m2"],
+    "value_maps": {
+      "energy_class": {
+        "map": {
+          "a+": 1,
+          "a": 2,
+          "b": 3,
+          "b-": 4,
+          "c": 5,
+          "d": 6,
+          "e": 7,
+          "f": 8
+        },
+        "strip": true,
+        "lower": true,
+        "invalid": "nan"
+      }
+    },
+    "string_columns": {
+      "type_of_moradia": {"strip": true, "missing": "drop", "required": true}
+    },
+    "binary_columns": {
+      "prefixes": ["has_", "is_", "orientacao_"],
+      "missing_fill": 0,
+      "invalid": "drop"
+    },
     "max_values": {
       "area_bruta_m2": 2000,
       "area_util_m2": 500,
