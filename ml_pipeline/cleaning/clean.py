@@ -219,10 +219,21 @@ def apply_cleaning(df, config):
             if rule.get("required", False):
                 raise KeyError(f"Required column missing: {column}")
             continue
-        series = df[column].astype("string")
+        if rule.get("integer_string", False):
+            numbers = pd.to_numeric(df[column], errors="coerce")
+            valid = numbers.notna() & np.isfinite(numbers) & (numbers % 1 == 0)
+            series = (
+                numbers.loc[valid]
+                .astype("Int64")
+                .astype("string")
+                .reindex(df.index)
+            )
+        else:
+            series = df[column].astype("string")
         if rule.get("strip", True):
             series = series.str.strip()
-        if rule.get("missing", "keep") == "drop":
+        missing_action = rule.get("missing", "keep")
+        if missing_action == "drop":
             df = _drop_rows(
                 df,
                 series.isna(),
@@ -230,6 +241,8 @@ def apply_cleaning(df, config):
                 f"{column} missing dropped",
             )
             series = series.loc[df.index]
+        elif missing_action == "fill":
+            series = series.fillna(rule.get("fill_value", "unknown"))
         df[column] = series
 
     binary_cfg = cleaning.get("binary_columns")
@@ -240,7 +253,6 @@ def apply_cleaning(df, config):
         else:
             prefixes = tuple(binary_cfg.get("prefixes", []))
             columns = [c for c in df.columns if c.startswith(prefixes)]
-        fill_value = binary_cfg.get("missing_fill", 0)
         invalid_action = binary_cfg.get("invalid", "drop")
         for column in columns:
             original = df[column]
@@ -253,7 +265,7 @@ def apply_cleaning(df, config):
                 values = values.loc[df.index]
             else:
                 values = values.mask(invalid.loc[df.index])
-            df[column] = values.fillna(fill_value).astype("int8")
+            df[column] = values.astype(float)
 
     for column, max_value in cleaning.get("max_values", {}).items():
         if column in df.columns:

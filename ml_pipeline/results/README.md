@@ -35,7 +35,7 @@ This file comes from testing each top parameter set with each imputer combo, by 
 
 | File | Content |
 | --- | --- |
-| `joint_sweep_results.csv` | One row per model, parameter set, and imputer combo. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), the mean fold scores `cv_mae`, `cv_rmse`, `cv_r2`, `cv_mape_pct`, and `fold_scores` (JSON text, the score list per fold). |
+| `joint_sweep_results.csv` | One row per model, parameter set, and imputer combo. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), the mean fold scores `cv_mae`, `cv_rmse`, `cv_r2`, `cv_mape_pct`, and `fold_scores` (JSON text, the score list per fold). Binary flags are not part of `imputers`: they always use the fixed `binary_imputer` from `imputer_config.json`, which is stored in the saved model. |
 
 ## Step 3: final report
 
