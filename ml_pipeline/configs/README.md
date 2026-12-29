@@ -65,8 +65,8 @@ not a quantile learned from the full data.
 
 Binary flags keep their missing values as NaN after cleaning. The pipeline
 fills them later with the fixed `binary_imputer` from `imputer_config.json`
-and adds a `<column>_imputed` marker for each flag. `type_of_moradia` has no
-NaN after cleaning; rows with no match use the `unknown` category.
+and adds no `_imputed` marker for flags. `type_of_moradia` has no NaN after
+cleaning; rows with no match use the `unknown` category.
 
 ### Split and cross-validation
 
@@ -106,12 +106,12 @@ Imputer names: `median`, `mean`, `constant`, `keep_nan`.
 The cleaning step keeps their missing values as NaN; the imputer fills them
 inside each fold.
 
-An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
+A numeric imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
 
 | Parameter | Meaning |
 | --- | --- |
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
-| `binary_imputer` | Fixed imputer for all binary flag columns (`has_*`, `is_*`, `orientacao_*`). Missing flags use the `constant` value `0`, and each flag gets a `<col>_imputed` marker. These flags are not in `imputer_sweep`: a missing flag means the listing text did not mention that feature, so a fixed, visible default is easier to explain than a large extra grid. The marker lets models tell “not found” from a real `0`. |
+| `binary_imputer` | Fixed imputer for all binary flag columns (`has_*`, `is_*`, `orientacao_*`). Missing flags use the `constant` value `0`, with no `<col>_imputed` marker. These flags are not in `imputer_sweep`: a missing flag means the listing text did not mention that feature, so a fixed, visible default is easier to explain than a large extra grid. Many flags are almost always missing, so one marker per flag would add 35 mostly redundant columns. |
 | `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. Binary flags and categorical `type_of_moradia` are not swept. |
 
 `type_of_moradia` has no imputer entry. Cleaning maps missing matches to the
