@@ -31,6 +31,13 @@ def load_dataset(config):
 
     df = df.dropna(subset=[config["target"]])
 
+    cleaned_path = config.get("cleaned_data_path")
+    if cleaned_path:
+        path = PROJECT_ROOT / cleaned_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(path, index=False)
+        print(f"Saved cleaned data: {path} ({len(df)} rows)")
+
     sample_rows = config.get("sample_rows")
     if sample_rows is not None and len(df) > sample_rows:
         df = df.sample(n=sample_rows, random_state=config.get("random_state", 42))
