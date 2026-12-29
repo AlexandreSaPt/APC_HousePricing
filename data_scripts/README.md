@@ -16,7 +16,7 @@ it on a map. Run the commands below from the folder shown in each section.
    The scraper reads listings from Idealista and saves them in `data/`.
 2. **Extract features.** Open `raw_string_parser/column_finder.ipynb` and run
    its cells from `data_scripts/raw_string_parser`. It reads
-   `../../data/idealista_geocoded.csv` and writes `../../data/idealista_w_all_features.csv`, dropping the advertiser commentary.
+   `../../data/raw_idealista.csv` and writes `../../data/idealista_w_all_features.csv`, dropping the advertiser commentary.
 3. **Add coordinates.** From `data_scripts/street_name_parser`, run
    `python lat_long_finder.py ../../data/raw_idealista.csv --output ../../data/idealista_geocoded.csv`.
    This reads the scraper's CSV and saves the geocoded CSV and an unmatched-address
