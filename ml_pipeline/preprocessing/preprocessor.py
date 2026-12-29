@@ -58,9 +58,10 @@ def build_preprocessor(columns, config, imputers, binary_imputer=None):
                 )
             )
 
+    binary_fills_missing = create_imputer(binary_imputer).fills_missing
     for col in bin_cols:
         transformers.append((col, ColumnImputer(col, binary_imputer), [col]))
-        if create_imputer(binary_imputer).fills_missing:
+        if binary_fills_missing:
             transformers.append(
                 (
                     f"{col}_imputed",
