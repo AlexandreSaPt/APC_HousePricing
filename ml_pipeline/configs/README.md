@@ -52,13 +52,15 @@ to NaN for the imputer.
 | `drop_if_all_zero` | List of columns. Drops rows where all listed columns are zero. |
 | `value_maps` | Object of `column: rule` with `map`, `strip`, `lower`, and `invalid` (`nan` or `drop`). Maps text values to numbers, for example `energy_class`. |
 | `string_columns` | Object of `column: rule` with `strip` and `missing` (`drop` or `keep`). Used for `type_of_moradia`. |
-| `binary_columns` | Object with `prefixes` or `columns`, `missing_fill`, and `invalid` (`drop` or `nan`). Converts flag columns to 0/1 and fills missing values. |
-| `price_per_area_quantiles` | Optional object with `area_columns`, `min_ratio`, and `upper_quantile`. Drops rows where `target / area` is below the minimum ratio or above the quantile for any area column. Disabled by default. |
+| `binary_columns` | Object with `prefixes` or `columns`, `missing_fill`, and `invalid` (`drop`, or `nan` to treat invalid values as missing and fill them with `missing_fill`). Converts flag columns to 0/1 and fills missing values. |
 | `max_values` | Object of `column: max`. Drops rows where the column is above the max. Keeps NaN. |
 | `price_per_area` | Object with `area_column`, `min`, `max`. Drops rows where `target / area_column` is outside the range. Keeps rows with a missing area. |
-| `to_nan` | List of rules that set bad values to NaN instead of dropping the row. A rule has `column` and one or more of `min` (values below become NaN), `max` (values above become NaN), `less_than_column` (values below another column become NaN). |
 | `drop_exact_duplicates` | If `true`, drops rows that are exact copies in every column. |
+| `to_nan` | List of rules that set bad values to NaN instead of dropping the row. A rule has `column` and one or more of `min` (values below become NaN), `max` (values above become NaN), `less_than_column` (values below another column become NaN). |
 | `median_price_for_feature_duplicates` | If `true`, groups rows with the same feature values and keeps one row with the median target. This stops the same property from appearing in both train and test. |
+
+The price-per-area outlier filter uses the fixed bounds in `price_per_area`,
+not a quantile learned from the full data.
 
 ### Split and cross-validation
 
@@ -74,7 +76,7 @@ Rows are split three ways: train, validation, and test.
 | `validation_size` | Part of the rows used as validation set. A number between 0 and 1. |
 | `cv_folds` | Number of folds for the cross-validation on the train set. |
 | `random_state` | Seed for the data split, cross-validation shuffle, and model randomness. The same seed gives the same split and the same results. |
-| `split_file` | Path to the saved train/validation/test split, from the project root. The split is created on the first run and reused when the config and data are unchanged. Changing `sample_rows`, `cleaning`, or the CSV regenerates it. |
+| `split_file` | Path to the saved train/validation/test split, from the project root. The split is created on the first run and reused when the config and data are unchanged. Changing `cleaning`, `merge`, `drop_columns`, `price_limit`, `sample_rows`, or the data files regenerates it. |
 
 ### Selection and output
 

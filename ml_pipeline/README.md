@@ -32,7 +32,8 @@ runs when the config and data are unchanged. This keeps the test set fixed.
 ## Pipeline at a glance
 
 ```text
-Parser CSV + coordinate merge (pipeline_config.json)
+Parser CSV (data/idealista_w_all_features.csv)
+  + coordinate merge (data/idealista_geocoded.csv) from pipeline_config.json
   │  cleaning: id/allowed_values/target checks, numeric validation,
   │  value maps, binary flags, max_values/price_per_area, to_nan, duplicates
   │  price_limit, drop rows with no target, sample_rows
@@ -60,7 +61,7 @@ Some columns have missing values (NaN). An imputation strategy fills those
 values with a rule. Each strategy is a small named piece of code that takes a
 column and returns a new column.
 
-Two kinds of strategies will exist.
+There are two kinds of strategies.
 
 ### 1. Generic strategies (work on any column)
 
@@ -148,7 +149,7 @@ Each strategy uses two steps:
 The fit step runs on the training data only. This stops test data from
 changing the learned values (for example the median).
 
-The strategy is stored inside the saved model, so a notebook can load the
+The strategy is stored inside the saved model, so a script can load the
 model and predict on raw rows without repeating the imputation.
 
 ## Imputed-value indicator
@@ -170,7 +171,7 @@ The preprocessor output looks like this:
 ```text
 ColumnTransformer (inside the saved model)
 │
-├─ numeric column, imputer median or mean
+├─ numeric column, imputer median, mean or constant
 │    impute → scale        → <column>
 │    impute → 0/1 marker   → <column>_imputed
 │
@@ -242,7 +243,8 @@ it is better to remove it from `imputer_sweep`.
 
 ## Second step: combine imputers and model parameters
 
-The model sweeps use the default imputers (all `median` today). The joint
+The model sweeps use the configured default imputers (`median` for most
+columns, `constant` for `floor_number` and `number_of_floors`). The joint
 sweep then picks the imputer combination and the parameters for each model
 together.
 
@@ -316,8 +318,9 @@ uses constant `1`. `mode` and other column-specific imputers are not written
 yet. Cleaning lives in `ml_pipeline/cleaning/clean.py` and is configured in
 `pipeline_config.json`; the pipeline reads the parser output
 (`data/idealista_w_all_features.csv`) and merges the existing coordinates from
-`data/idealista_geocoded.csv` by id. The notebooks folder is not used by the
-workflow and the notebook export cells are retired. The second selection step
+`data/idealista_geocoded.csv` by id. The old `data/dataset_trabalhado.csv` is
+not read by the pipeline. The notebooks folder is not used by the workflow and
+the notebook export cells are retired. The second selection step
 (joint model + imputer search with cross-validation) is implemented in
 `run_pipeline.py`. The imputed-value indicator is implemented too: every
 column with an imputer that fills NaN gets a `<column>_imputed` column.
