@@ -1,0 +1,114 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage[margin=1.7cm,top=1.9cm,bottom=1.9cm]{geometry}
+\setlength{\columnsep}{0.55cm}
+
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\usepackage{cite}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+
+% Títulos compactos sem buracos
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.0em plus 0.25em minus 0.2em}{0.35em}
+
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{0.85em plus 0.2em minus 0.15em}{0.25em}
+
+% Cabeçalhos discretos
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ERF -- Design de LNA a 2 GHz}
+\fancyhead[R]{\small FEUP}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Espaçamento de floats mais equilibrado em 2 colunas
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\textfloatsep}{8pt plus 2pt minus 3pt}
+\setlength{\intextsep}{8pt plus 2pt minus 3pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vfill
+    {\Huge \textbf{Design de amplificador para radiofrequências}}\par\vspace{1.2cm}
+    {\Large David Gonçalves Barbosa e José David Costa}\par\vspace{0.25cm}
+    \textbf{up202105975 e up202306649}\par\vspace{0.8cm}
+    \textbf{Versão Final}\par\vspace{0.6cm}
+    \textit{Relatório realizado no âmbito da Unidade Curricular Eletrónica de Rádio-Frequência}\par\vspace{0.6cm}
+    \textbf{Mestrado em Engenharia Eletrotécnica e de Computadores}\par\vspace{1.0cm}
+    \vfill
+    \textbf{\large Faculdade de Engenharia da Universidade do Porto}\par\vspace{0.25cm}
+    \textbf{\large \today}\par
+\end{titlepage}
+
+\twocolumn[%
+  \begin{minipage}{\textwidth}
+    \centering
+    {\LARGE\bfseries Design de amplificador para radiofrequências}\par\vspace{0.3em}
+    {\normalsize David Gonçalves Barbosa (up202105975) \quad|\quad José David Costa (up202306649) -- FEUP}\par\vspace{0.7em}
+    \begin{minipage}{0.95\textwidth}
+      \small
+      \textbf{Resumo.} 
+    \end{minipage}\par\vspace{0.9em}
+  \end{minipage}%
+]
+
+\section{Contextualização}
+
+\input{tex/obtencao_dos_dados.tex}
+
+\input{tex/tratamento_de_dados.tex}
+
+\section{Modelos Utilizados}
+
+\subsection{Modelos de referência}
+\subsubsection{Codigo}
+
+\subsection{XGBoosting}
+\subsubsection{Codigo}
+
+\subsection{Linear}
+\input{tex/modelo_linear.tex}
+\subsubsection{Codigo}
+
+\subsection{Random Forest}
+\subsubsection{Codigo}
+
+\subsection{Junção dos modelos}
+
+
+\input{tex/pipeline_utilizada.tex}
+
+\section{Resultados e conclusões}
+
+\subsection{Resultados e comparação ao modelos de referência}
+
+\begin{thebibliography}{9}
+\bibitem{pozar1998}
+D. M. Pozar, \textit{Microwave Engineering}, 2.ª ed. New York: John Wiley \& Sons, 1998.
+
+\bibitem{pozar2001}
+D. M. Pozar, \textit{Microwave and RF Wireless Systems}. New York: John Wiley \& Sons, 2001.
+\end{thebibliography}
+
+\end{document}

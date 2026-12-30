@@ -6,6 +6,6 @@
   },
   "sweep": {
     "fit_intercept": [true, false],
-    "positive": [false, true]
+    "positive": [false]
   }
 }

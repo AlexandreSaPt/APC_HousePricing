@@ -1,0 +1,22 @@
+\section{\textit{Pipeline} Utilizada}\label{sec:pipeline}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figuras/fig_pipeline_fluxo.pdf}
+    \caption{Diagrama da \textit{pipeline}. O conjunto de teste é utilizado apenas na avaliação final.}
+    \label{fig:pipeline_fluxo}
+\end{figure*}
+
+A fase inicial assentou em notebooks e passos manuais, o que dificultava identificar as regras de limpeza, a imputação e os parâmetros na origem de cada resultado e tornava a repetição lenta; além disso, a seleção inicial usava o teste, produzindo uma avaliação otimista.
+
+A \textit{pipeline} centraliza todo o processo, da leitura do CSV bruto à avaliação final no teste. Ficheiros de configuração definem as regras de limpeza, a imputação, a divisão e as grelhas de hiperparâmetros; assim, a \textit{pipeline} faz parte do método experimental.
+
+A \textit{pipeline} tem componentes independentes para limpeza, pré-processamento, modelos, configuração e execução (Figura~\ref{fig:pipeline_fluxo}). Após a leitura do CSV bruto e a junção das coordenadas, o conjunto é limpo e guardado. A divisão em treino, validação e teste é guardada com uma assinatura que depende dos dados e das definições de limpeza e de divisão; enquanto estas não mudarem, as execuções reutilizam as mesmas linhas. A execução atual usa 12\,807 linhas de treino, 4\,269 de validação e 4\,269 de teste, semente fixa (\texttt{random\_state = 42}) e seleção pelo MAE.
+
+O pré-processamento é ajustado em cada partição de treino: cria as colunas derivadas, imputa, estandardiza as variáveis numéricas, aplica \textit{one-hot encoding} à categoria e acrescenta os indicadores de imputação, produzindo 64 características. Primeiro, o \textit{sweep} de modelos avalia os hiperparâmetros na validação e guarda os dois melhores conjuntos por modelo. Depois, o \textit{sweep} conjunto cruza-os com as 512 combinações de imputação e avalia cada candidato com validação cruzada de três partições no treino, usando o MAE como critério. A melhor configuração é ajustada no treino e avaliada uma única vez no teste.
+
+A reprodutibilidade é assegurada por configuração explícita, divisão guardada e semente fixa: com os mesmos dados, configuração, código e ambiente, obtém-se a mesma divisão e resultados comparáveis. Os ficheiros de saída registam o modelo, os parâmetros, os métodos de imputação e as métricas; os modelos guardados incluem o pré-processamento e a imputação, permitindo reproduzir previsões. Todos usam os mesmos dados, divisão e critérios de avaliação.
+
+A automatização permitiu escalar a análise: o \textit{sweep} conjunto exige 3\,072 ajustes por modelo (512 combinações de imputação, 2 conjuntos de parâmetros e 3 partições), ou 9\,216 para os três modelos lineares; uma procura manual seria inviável.
+
+O tempo de execução cresce com o número de modelos, parâmetros, combinações e partições. A \textit{pipeline} é executada localmente e não dispõe de uma interface completa de gestão de experiências. Alterar regras de limpeza ou a divisão pode gerar uma nova divisão, pelo que as comparações devem usar a mesma configuração. Ainda assim, é extensível a novos modelos e métodos de imputação documentados e validados. Em síntese, transformou passos manuais num processo estruturado, repetível e auditável.

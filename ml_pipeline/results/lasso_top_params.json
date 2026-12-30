@@ -11,8 +11,8 @@
     "nan_fill": "mean",
     "target_transform": "log1p",
     "max_iter": 20000,
-    "alpha": 0.0001,
-    "fit_intercept": false,
+    "alpha": 0.003,
+    "fit_intercept": true,
     "positive": false
   }
 ]

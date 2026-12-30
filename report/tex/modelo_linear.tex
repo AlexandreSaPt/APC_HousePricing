@@ -1,0 +1,30 @@
+Foram considerados três modelos lineares: a regressão linear ordinária, a Ridge e a Lasso. A regressão linear estima uma relação linear entre características e preço; a Ridge adiciona uma penalização quadrática que reduz a magnitude dos coeficientes e estabiliza o ajuste com variáveis correlacionadas; a Lasso usa uma penalização em valor absoluto, que pode anular coeficientes e selecionar variáveis.
+
+O preço é fortemente assimétrico, pelo que o alvo é transformado com $\log(1+y)$ e as previsões são convertidas para euros através de $\exp(\hat{y}) - 1$. A transformação torna a distribuição mais simétrica e reduz o peso dos valores extremos. As variáveis preditoras são preparadas pela \textit{pipeline} da Secção~\ref{sec:pipeline}.
+
+A Ridge selecionou $\alpha = 300$ e a Lasso $\alpha = 0{,}001$, ambas com termo independente. A regressão linear excluiu o termo independente, mas, com \textit{one-hot} completo, a interseção é absorvida pelas categorias e o ajuste é equivalente. A Figura~\ref{fig:sweep_alpha} mostra o MAE de validação no \textit{sweep} de $\alpha$, com imputação padrão. Na Ridge, o erro diminui até $\alpha = 300$ (147\,636 EUR), sobe ligeiramente em $1000$ e piora de forma clara a partir de $3000$. Na Lasso, o melhor valor é $\alpha = 0{,}001$ (148\,115 EUR) e valores a partir de $0{,}1$ degradam fortemente o ajuste. O \textit{sweep} conjunto confirmou os dois valores.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figuras/fig_sensibilidade_alpha.pdf}
+    \caption{Resultados do \textit{sweep} de $\alpha$ na validação para a Ridge e a Lasso, com os métodos de imputação padrão.}
+    \label{fig:sweep_alpha}
+\end{figure}
+
+A Tabela~\ref{tab:resultados_lineares} resume as métricas. A Ridge obteve o melhor MAE de teste (144\,910 EUR), seguida pela Lasso (144\,950 EUR, apenas 40 EUR acima) e pela regressão linear (145\,826 EUR). A mesma ordem ocorre no RMSE e no $R^2$, mas não no MAPE: a Lasso tem 26,19\%, melhor do que os 26,24\% da Ridge e os 26,34\% da regressão linear. A regularização reduz o MAE de teste em cerca de 0,6\% face à regressão linear.
+
+\begin{table*}[htbp]
+    \centering
+    \caption{Desempenho dos modelos lineares em validação cruzada e no conjunto de teste. A linha de referência prevê a mediana do preço de treino.}
+    \label{tab:resultados_lineares}
+    \small
+    \input{figuras/tab_resultados_lineares.tex}
+\end{table*}
+
+Face à referência da mediana, o MAE diminui cerca de 39\% e o MAPE cerca de 46\%. O MAE de validação cruzada (cerca de 147\,000 EUR) está próximo do de teste (cerca de 145\,000 EUR), sem sinais evidentes de sobreajustamento. Contudo, o desvio-padrão do MAE nas três partições é cerca de 1\,900--2\,100 EUR, pelo que a vantagem da Ridge na validação cruzada (528--570 EUR) não permite afirmar uma superioridade clara.
+
+O desempenho é moderado: o $R^2$ de 0,541 indica que os modelos explicam cerca de 54\% da variação do preço, e o MAPE de 26,24\% corresponde a erros médios de cerca de um quarto do preço real. O erro aumenta com o preço: o MAE por quartil é 55\,058, 64\,240, 104\,543 e 356\,465 EUR, e o último quartil tem preço mediano de 845\,000 EUR; a mediana dos resíduos é $-11\,672$ EUR.
+
+No modelo Ridge, os coeficientes positivos mais elevados são os de casas de banho, área bruta, quartos, \texttt{has\_quinta} e \texttt{is\_empreendimento\_nova\_construcao}; os negativos de maior magnitude são longitude, \texttt{energy\_class\_imputed}, \texttt{is\_segunda\_mao\_para\_recuperar}, \texttt{lat\_lon\_sum} e \texttt{lote\_size\_m2\_imputed}. São associações, não relações causais.
+
+Em síntese, os modelos lineares fornecem uma base estável, mas a regularização melhora apenas ligeiramente a regressão linear e não capta toda a complexidade do mercado; o aumento dos erros nos preços mais elevados sugere modelos não lineares, como árvores de decisão, Random Forest ou XGBoost.
