@@ -1,0 +1,130 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage[margin=1.7cm,top=1.9cm,bottom=1.9cm]{geometry}
+\setlength{\columnsep}{0.55cm}
+
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\usepackage{cite}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+
+% Títulos compactos sem buracos
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.0em plus 0.25em minus 0.2em}{0.35em}
+
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{0.85em plus 0.2em minus 0.15em}{0.25em}
+
+% Cabeçalhos discretos
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ERF -- Design de LNA a 2 GHz}
+\fancyhead[R]{\small FEUP}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Espaçamento de floats mais equilibrado em 2 colunas
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\textfloatsep}{8pt plus 2pt minus 3pt}
+\setlength{\intextsep}{8pt plus 2pt minus 3pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vfill
+    {\Huge \textbf{Design de amplificador para radiofrequências}}\par\vspace{1.2cm}
+    {\Large David Gonçalves Barbosa e José David Costa}\par\vspace{0.25cm}
+    \textbf{up202105975 e up202306649}\par\vspace{0.8cm}
+    \textbf{Versão Final}\par\vspace{0.6cm}
+    \textit{Relatório realizado no âmbito da Unidade Curricular Eletrónica de Rádio-Frequência}\par\vspace{0.6cm}
+    \textbf{Mestrado em Engenharia Eletrotécnica e de Computadores}\par\vspace{1.0cm}
+    \vfill
+    \textbf{\large Faculdade de Engenharia da Universidade do Porto}\par\vspace{0.25cm}
+    \textbf{\large \today}\par
+\end{titlepage}
+
+\twocolumn[%
+  \begin{minipage}{\textwidth}
+    \centering
+    {\LARGE\bfseries Design de amplificador para radiofrequências}\par\vspace{0.3em}
+    {\normalsize David Gonçalves Barbosa (up202105975) \quad|\quad José David Costa (up202306649) -- FEUP}\par\vspace{0.7em}
+    \begin{minipage}{0.95\textwidth}
+      \small
+      \textbf{Resumo.} 
+    \end{minipage}\par\vspace{0.9em}
+  \end{minipage}%
+]
+
+\section{Contextualização}
+
+\section{Obtenção dos Dados}
+
+\section{Tratamentos de Dados}
+
+\subsection{Preenchimento de dados em falta}
+
+
+
+\section{Modelos Utilizados}
+
+\subsection{Modelos de referência}
+\subsubsection{Codigo}
+
+\subsection{XGBoosting}
+O XGBoosting (ou Extreme Gradient Boosting) é um modelo que recorre a árvores de decisão potenciadas por gradiente. As arvores de decisão seguintes são originidas em função do erro das anteriores, tentando correlacionar amostras com erros semelhantes com as suas features semelhantes. Assim, cada arvore tende a minimizar o erro da anterior, de forma sequencial, ao contrario de random forest. Esta forma de treino das arvores reflete-se no tempo que o modelo demora a executar, uma vez que foi o modelo mais despendioso nesse quesito. A escolha deste modelo justificou-se por este conseguir encontrar relações de alta ordem, sem limitações matematicas à priori do treino do modelo. Tal é de elevada importancia para o projeto dado que, no mercado imobiliário, os fatores como numeros de quartos, localização, area da casa, etc. não se somam de forma isolada, mas dependem um dos outros.
+
+A otimização deste modelo foi orientada pela métrica RMSLE (Root Mean Squared Logarithmic Error), que foi encontrada como sendo altamente aproprieada à questão em estudo. Primeiramente, o mercado imobiliário apresenta uma grande amplitude de preços, o que não afeta este método, que tirará relevância aos extremos, como casas de luxo e casas com valores muito abaixo do valor de mercado, habitualmente por precisarem de obras. Tal fator é extremamente conveniente dado que estas duas situações demonstraram-se difíceis de prever.
+Em segundo lugar, RMSLE penaliza erros relativos, em detrimento dos erros absolutos. Devido à já referida grande amplitude de preços dos imóveis, erros absolutos são algo insignificantes dado que por exemplo vinte por cento de erro numa casa de cem mil euros corresponde a dois por cento de erro de uma casa de um milhão. Ora, esta diferença percentual sepera um modelo relativamente fraco de um excelente modelo. 
+
+\subsubsection{Regularização do modelo}
+
+Para regularizar o processo de aprendizagem e controlar o risco de \textit{overfitting}, os parâmetros dos modelos foram iterativamente ajustados de forma a reduzir o RMSLE, mantendo reduzida a discrepância entre os valores da métrica nos conjuntos de treino e de validação.
+
+Para conciliar uma boa capacidade preditiva com a prevenção de \textit{overfitting}, alterou-se o parâmetro \textit{n\_estimators}, que define o número de árvores sequenciais a construir e tem um impacto determinante no tempo de execução do código. Para regular a convergência sem exigir um número excessivo de iterações, ajustou-se o parâmetro \textit{learning\_rate}.
+
+A complexidade de cada árvore foi controlada através de \textit{max\_depth} e \textit{min\_child\_weight}. O primeiro limita a profundidade máxima das árvores, ao controlar o numero de variáveis na mesma decisão, enquanto o segundo impõe a representatividade mínima de cada folha, evitando que padrões demasiado específicos e pouco expressivos provoquem \textit{overfitting}.
+
+Para introduzir aleatoriedade de forma controlada, reduzindo a correlação entre árvores e o risco de \textit{overfitting}, recorreu-se a \textit{subsample} e \textit{colsample\_bytree} para selecionar apenas uma fração do conjunto de dados por árvore respetivamente, a proporção de linhas e de colunas. 
+
+Para uma regularização mais específica, \textit{reg\_alpha} e \textit{reg\_lambda} evitam que folhas com pouca informação ou baixa representatividade exerçam uma influência excessiva no modelo, reduzindo o impacto de valores extremos (\textit{outliers}) ou de regiões com baixa densidade amostral.
+
+\subsection{Linear}
+\subsubsection{Codigo}
+
+\subsection{Random Forest}
+\subsubsection{Codigo}
+
+\subsection{Junção dos modelos}
+
+\section{Resultados e conclusões}
+
+\subsection{Resultados e comparação ao modelos de referência}
+
+\nocite{*}
+
+\bibliographystyle{IEEEtran}
+\bibliography{
+  citacoes/aladwan2019hedonic,
+  citacoes/breiman2001random,
+  citacoes/chen2016xgboost,
+  citacoes/rosen1974hedonic,
+  citacoes/wolpert1992stacked
+}
+\end{document}
