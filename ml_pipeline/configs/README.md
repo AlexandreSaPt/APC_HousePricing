@@ -95,24 +95,28 @@ Rows are split three ways: train, validation, and test.
 
 ## `imputer_config.json`
 
-Imputer names: `median`, `mean`, `constant`, `keep_nan`.
+Single-column imputer names: `median`, `mean`, `constant`, `keep_nan`.
 
 - `median`: fill NaN with the column median.
 - `mean`: fill NaN with the column mean.
 - `constant`: fill NaN with a fixed value from the config, for example `{"name": "constant", "value": 0}`.
 - `keep_nan`: keep NaN values as they are.
 
+The block-level `knn` imputer fills several numeric columns together. It finds the `n_neighbors` closest training rows using scaled numeric features and fills missing values with their average. A column config uses `{"name": "knn", "n_neighbors": 7}`.
+
 `floor_number` uses constant `0` and `number_of_floors` uses constant `1`.
 The cleaning step keeps their missing values as NaN; the imputer fills them
 inside each fold.
 
-A numeric imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
+A numeric imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features, including `knn`. `keep_nan` adds no marker.
 
 | Parameter | Meaning |
 | --- | --- |
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
 | `binary_imputer` | Fixed imputer for all binary flag columns (`has_*`, `is_*`, `orientacao_*`). Missing flags use the `constant` value `0`, with no `<col>_imputed` marker. These flags are not in `imputer_sweep`: a missing flag means the listing text did not mention that feature, so a fixed, visible default is easier to explain than a large extra grid. Many flags are almost always missing, so one marker per flag would add 35 mostly redundant columns. |
 | `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. Binary flags and categorical `type_of_moradia` are not swept. |
+| `knn` | Shared KNN settings: `weights` (`uniform` or `distance`) and `feature_columns`, the numeric columns used for neighbour distance. Do not put the derived `lat_lon_sum` in the distance features because it duplicates latitude and longitude. |
+| `knn_sweep` | KNN presets tested in the joint sweep. `columns` lists the columns filled by KNN. Each entry in `candidates` gives a `n_neighbors` value. KNN presets are added after the simple grid and override the KNN columns while other columns keep the default imputers. |
 
 `type_of_moradia` has no imputer entry. Cleaning maps missing matches to the
 `unknown` category, and one-hot encoding gives that category its own column.
