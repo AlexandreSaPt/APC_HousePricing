@@ -18,7 +18,7 @@ from ml_pipeline.data import (
     load_config,
     load_dataset,
     load_imputer_config,
-    split_data,
+    load_or_create_split,
 )
 from ml_pipeline.metrics import evaluate_predictions
 from ml_pipeline.preprocessing import build_preprocessor
@@ -52,8 +52,12 @@ def is_better(score, best_score, metric):
     return score > best_score
 
 
-def make_preprocessor_factory(columns, pipeline_config, imputers):
-    return lambda: build_preprocessor(columns, pipeline_config, imputers)
+def make_preprocessor_factory(
+    columns, pipeline_config, imputers, binary_imputer=None
+):
+    return lambda: build_preprocessor(
+        columns, pipeline_config, imputers, binary_imputer
+    )
 
 
 def run_model_sweeps(
@@ -197,6 +201,7 @@ def run_joint_sweep(
     metric = pipeline_config["selection_metric"]
     folds = pipeline_config.get("cv_folds", 5)
     random_state = pipeline_config.get("random_state", 42)
+    binary_imputer = imputer_config.get("binary_imputer")
     warn_sweep_without_nan(X_train, imputer_config)
     combos = build_imputer_grid(imputer_config, imputers)
 
@@ -224,7 +229,10 @@ def run_joint_sweep(
         for params in info["params"]:
             for trial_imputers in model_combos:
                 factory = make_preprocessor_factory(
-                    X_train.columns, pipeline_config, trial_imputers
+                    X_train.columns,
+                    pipeline_config,
+                    trial_imputers,
+                    binary_imputer,
                 )
                 trainer = trainer_cls(
                     name=name, params=params, preprocessor_factory=factory
@@ -260,6 +268,7 @@ def run_joint_sweep(
                         "params": params,
                         "trainer_cls": trainer_cls,
                         "imputers": trial_imputers,
+                        "binary_imputer": binary_imputer,
                     }
 
     pd.DataFrame(rows).to_csv(results_dir / "joint_sweep_results.csv", index=False)
@@ -282,7 +291,10 @@ def run_final(
 
     for name, best in best_per_model.items():
         factory = make_preprocessor_factory(
-            X_train.columns, pipeline_config, best["imputers"]
+            X_train.columns,
+            pipeline_config,
+            best["imputers"],
+            best.get("binary_imputer"),
         )
         trainer = best["trainer_cls"](
             name=name, params=best["params"], preprocessor_factory=factory
@@ -334,13 +346,14 @@ def main():
     results_dir.mkdir(parents=True, exist_ok=True)
 
     X, y = load_dataset(pipeline_config)
-    X_train, X_val, X_test, y_train, y_val, y_test = split_data(
+    X_train, X_val, X_test, y_train, y_val, y_test = load_or_create_split(
         X, y, pipeline_config
     )
 
     imputers = dict(imputer_config["imputers"])
+    binary_imputer = imputer_config.get("binary_imputer")
     preprocessor_factory = make_preprocessor_factory(
-        X_train.columns, pipeline_config, imputers
+        X_train.columns, pipeline_config, imputers, binary_imputer
     )
 
     model_results = run_model_sweeps(

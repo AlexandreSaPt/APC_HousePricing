@@ -30,6 +30,12 @@ def match_rows(df_specific, pattern, mode):
     return df_specific[s.str.contains(pattern, na=False, regex=False)]
 
 
+def flag_values(ids, matched_ids):
+    """Return 1.0 where the feature is found, NaN where it is not found."""
+    found = ids.isin(matched_ids)
+    return found.astype(float).where(found, float("nan"))
+
+
 def main():
     df = pd.read_csv(INPUT_CSV)
     df.drop(columns=["advertiser_comment"], inplace=True)
@@ -48,7 +54,7 @@ def main():
         mode = rule.get("mode", "contains")
         pattern = rule["pattern"]
         matched = match_rows(df_specific, pattern, mode).copy()
-        df_feat[col] = df_feat["id"].isin(matched["id"]).astype(int)
+        df_feat[col] = flag_values(df_feat["id"], matched["id"])
         df_specific = remove_matched(df_specific, matched)
 
     for rule in config["numeric"]:
@@ -159,10 +165,10 @@ def main():
     os_ = df_orientacao[df_orientacao["specific_features_raw"].str.contains("Sul", na=False)]
     oe = df_orientacao[df_orientacao["specific_features_raw"].str.contains("Este", na=False)]
     oo = df_orientacao[df_orientacao["specific_features_raw"].str.contains("Oeste", na=False)]
-    df_feat["orientacao_norte"] = df_feat["id"].isin(on["id"]).astype(int)
-    df_feat["orientacao_sul"] = df_feat["id"].isin(os_["id"]).astype(int)
-    df_feat["orientacao_este"] = df_feat["id"].isin(oe["id"]).astype(int)
-    df_feat["orientacao_oeste"] = df_feat["id"].isin(oo["id"]).astype(int)
+    df_feat["orientacao_norte"] = flag_values(df_feat["id"], on["id"])
+    df_feat["orientacao_sul"] = flag_values(df_feat["id"], os_["id"])
+    df_feat["orientacao_este"] = flag_values(df_feat["id"], oe["id"])
+    df_feat["orientacao_oeste"] = flag_values(df_feat["id"], oo["id"])
     df_specific = remove_matched(df_specific, df_orientacao)
 
     # type_of_moradia enum.
@@ -187,11 +193,14 @@ def main():
         or df_moradia_geminada["id"].isin(df_andar_de_moradia["id"]).any()
     ):
         raise ValueError("The moradia types are not mutually exclusive.")
-    df_feat["type_of_moradia"] = (
+    moradia_type = (
         df_feat["id"].isin(df_moradia_em_banda["id"]).astype(int) * 1
         + df_feat["id"].isin(df_moradia_independente["id"]).astype(int) * 2
         + df_feat["id"].isin(df_moradia_geminada["id"]).astype(int) * 3
         + df_feat["id"].isin(df_andar_de_moradia["id"]).astype(int) * 4
+    )
+    df_feat["type_of_moradia"] = moradia_type.astype(float).where(
+        moradia_type != 0, float("nan")
     )
     df_specific = remove_matched(
         df_specific,
@@ -210,19 +219,25 @@ def main():
     floor_pattern = r"(\d+)\s*\.?\s*º\s*andar"
     floor_contains = r"\d+\s*\.?\s*º\s*andar"
     ground_floor_pattern = r"Rés do chão"
+    negative_floor_pattern = r"Andar\s*(-\d+)"
     negative_contains = r"Andar\s*-\d+"
     df_floor_number = df_specific[
         df_specific["specific_features_raw"].str.contains(floor_contains, na=False, regex=True)
         | df_specific["specific_features_raw"].str.contains(ground_floor_pattern, na=False, regex=True)
         | df_specific["specific_features_raw"].str.contains(negative_contains, na=False, regex=True)
     ].copy()
+    positive_floor = pd.to_numeric(
+        df_floor_number["specific_features_raw"].str.extract(floor_pattern, expand=False),
+        errors="coerce",
+    )
+    negative_floor = pd.to_numeric(
+        df_floor_number["specific_features_raw"].str.extract(negative_floor_pattern, expand=False),
+        errors="coerce",
+    )
+    # Numbered floors keep their value, basements keep the negative number,
+    # and "Rés do chão" is 0. Rows without a floor match stay NaN via the id map.
     df_floor_number["floor_number"] = (
-        pd.to_numeric(
-            df_floor_number["specific_features_raw"].str.extract(floor_pattern, expand=False),
-            errors="coerce",
-        )
-        .fillna(0)
-        .astype(int)
+        positive_floor.fillna(negative_floor).fillna(0).astype(int)
     )
     df_feat["floor_number"] = df_feat["id"].map(
         df_floor_number.set_index("id")["floor_number"]

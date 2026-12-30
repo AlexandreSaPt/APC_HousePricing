@@ -14,15 +14,22 @@ it on a map. Run the commands below from the folder shown in each section.
 1. **Collect listings.** From `data_scripts/scrape`, run
    `python idealista_scraper.py`.
    The scraper reads listings from Idealista and saves them in `data/`.
-2. **Extract features.** Open `raw_string_parser/column_finder.ipynb` and run
-   its cells from `data_scripts/raw_string_parser`. It reads
-   `../../data/idealista_geocoded.csv` and writes `../../data/idealista_w_all_features.csv`, dropping the advertiser commentary.
+2. **Extract features.** From `data_scripts/raw_string_parser`, run
+   `python column_finder.py`. It reads `../../data/raw_idealista.csv` and writes
+   `../../data/idealista_w_all_features.csv`, dropping the advertiser commentary.
 3. **Add coordinates.** From `data_scripts/street_name_parser`, run
    `python lat_long_finder.py ../../data/raw_idealista.csv --output ../../data/idealista_geocoded.csv`.
    This reads the scraper's CSV and saves the geocoded CSV and an unmatched-address
-   CSV in `data/`.
+   CSV in `data/`. Do not rerun this step when the existing coordinates are still valid.
 4. **Make a map.** Still in `data_scripts/street_name_parser`, run
    `python plot_map.py ../../data/idealista_geocoded.csv --output porto_district_map.html`.
    This reads the geocoded CSV and writes an HTML map in this folder.
+5. **Clean and model.** From the project root, run
+   `python -m ml_pipeline.run_pipeline`. The pipeline reads
+   `data/idealista_w_all_features.csv`, merges the existing coordinates from
+   `data/idealista_geocoded.csv`, applies the cleaning rules from
+   `ml_pipeline/configs/pipeline_config.json`, and saves the cleaned data to
+   `data/dataset_trabalhado.csv`.
 
-The final file to be used in the notebooks is `idealista_w_all_features.csv`.
+The notebooks folder is not part of this workflow. The notebook export cells
+are retired.
