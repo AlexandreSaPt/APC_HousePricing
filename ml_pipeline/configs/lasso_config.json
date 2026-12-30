@@ -6,8 +6,8 @@
     "max_iter": 20000
   },
   "sweep": {
-    "alpha": [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0],
+    "alpha": [0.00001, 0.00003, 0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 1.0, 10.0],
     "fit_intercept": [true, false],
-    "positive": [false, true]
+    "positive": [false]
   }
 }
