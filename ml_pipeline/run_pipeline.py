@@ -53,10 +53,10 @@ def is_better(score, best_score, metric):
 
 
 def make_preprocessor_factory(
-    columns, pipeline_config, imputers, binary_imputer=None
+    columns, pipeline_config, imputers, binary_imputer=None, knn_options=None
 ):
     return lambda: build_preprocessor(
-        columns, pipeline_config, imputers, binary_imputer
+        columns, pipeline_config, imputers, binary_imputer, knn_options
     )
 
 
@@ -140,21 +140,36 @@ def run_model_sweeps(
 
 
 def build_imputer_grid(imputer_config, imputers):
-    """Return every imputer combination from imputer_sweep.
+    """Return every imputer combination from the simple grid and KNN presets.
 
-    Each combo is the full mapping of numeric column to imputer name.
+    Each combo is the full mapping of numeric column to imputer spec.
     Columns outside imputer_sweep keep their default from imputers.
-    An empty sweep gives one combo with the defaults only.
+    An empty sweep gives one combo with the defaults only, followed by any
+    KNN presets in knn_sweep.
     """
     sweep = imputer_config.get("imputer_sweep", {})
     columns = list(sweep)
     if not columns:
-        return [dict(imputers)]
+        combos = [dict(imputers)]
+    else:
+        combos = [
+            {**imputers, **dict(zip(columns, values))}
+            for values in itertools.product(
+                *(sweep[column] for column in columns)
+            )
+        ]
 
-    return [
-        {**imputers, **dict(zip(columns, values))}
-        for values in itertools.product(*(sweep[column] for column in columns))
-    ]
+    knn_sweep = imputer_config.get("knn_sweep") or {}
+    knn_columns = list(knn_sweep.get("columns", []))
+    for candidate in knn_sweep.get("candidates", []):
+        combo = dict(imputers)
+        for column in knn_columns:
+            spec = {"name": "knn", "n_neighbors": candidate["n_neighbors"]}
+            if "weights" in candidate:
+                spec["weights"] = candidate["weights"]
+            combo[column] = spec
+        combos.append(combo)
+    return combos
 
 
 def warn_sweep_without_nan(X_train, imputer_config):
@@ -202,6 +217,7 @@ def run_joint_sweep(
     folds = pipeline_config.get("cv_folds", 5)
     random_state = pipeline_config.get("random_state", 42)
     binary_imputer = imputer_config.get("binary_imputer")
+    knn_options = imputer_config.get("knn")
     warn_sweep_without_nan(X_train, imputer_config)
     combos = build_imputer_grid(imputer_config, imputers)
 
@@ -233,6 +249,7 @@ def run_joint_sweep(
                     pipeline_config,
                     trial_imputers,
                     binary_imputer,
+                    knn_options,
                 )
                 trainer = trainer_cls(
                     name=name, params=params, preprocessor_factory=factory
@@ -269,6 +286,7 @@ def run_joint_sweep(
                         "trainer_cls": trainer_cls,
                         "imputers": trial_imputers,
                         "binary_imputer": binary_imputer,
+                        "knn_options": knn_options,
                     }
 
     pd.DataFrame(rows).to_csv(results_dir / "joint_sweep_results.csv", index=False)
@@ -295,6 +313,7 @@ def run_final(
             pipeline_config,
             best["imputers"],
             best.get("binary_imputer"),
+            best.get("knn_options"),
         )
         trainer = best["trainer_cls"](
             name=name, params=best["params"], preprocessor_factory=factory
@@ -352,8 +371,9 @@ def main():
 
     imputers = dict(imputer_config["imputers"])
     binary_imputer = imputer_config.get("binary_imputer")
+    knn_options = imputer_config.get("knn")
     preprocessor_factory = make_preprocessor_factory(
-        X_train.columns, pipeline_config, imputers, binary_imputer
+        X_train.columns, pipeline_config, imputers, binary_imputer, knn_options
     )
 
     model_results = run_model_sweeps(
