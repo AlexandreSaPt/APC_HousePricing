@@ -7,17 +7,22 @@ folders are:
 |---|---|
 | [`data/`](data/) | Listing data and datasets prepared for analysis. |
 | [`data_scripts/`](data_scripts/) | Tools for collecting, preparing, and mapping listing data. Start with its [guide](data_scripts/README.md). |
-| [`notebooks/`](notebooks/) | Jupyter notebooks for exploring data, preparing models, and evaluating results. |
+| [`ml_pipeline/`](ml_pipeline/) | Config-driven cleaning, imputation, model training, and sweeps. See its [guide](ml_pipeline/README.md). |
+| [`notebooks/`](notebooks/) | Old exploration notebooks. They are not part of the current data workflow. |
 
 ## Data flow
 
 The scripts in `data_scripts/` can collect listings, add location coordinates,
-and extract structured features. Their outputs are saved in `data/`. The
-notebooks in `notebooks/` use the data for exploration and modelling.
+and extract structured features. Their outputs are saved in `data/`.
+`ml_pipeline/` reads the parser output (`data/idealista_w_all_features.csv`),
+merges the existing coordinates from `data/idealista_geocoded.csv`, applies the
+cleaning rules from `ml_pipeline/configs/pipeline_config.json`, and saves the
+cleaned data to `data/dataset_trabalhado.csv`. It then runs imputation and
+models. Do not rerun geocoding unless the coordinates changed.
 
-For setup and step-by-step commands, see the [data tools guide](data_scripts/README.md).
+For setup and step-by-step commands, see the [data tools guide](data_scripts/README.md)
+and the [pipeline guide](ml_pipeline/README.md).
 
 ## Data note
 
 Listing data comes from Idealista.
-

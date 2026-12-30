@@ -4,7 +4,7 @@ This folder holds the JSON settings for the pipeline.
 
 - `pipeline_config.json` holds the data, split, and output settings.
 - `imputer_config.json` holds the imputer settings.
-- `rf_config.json` and `xgb_config.json` hold the model class and the parameter grid for each model.
+- Every other `*_config.json` file holds one model: its class and its parameter grid.
 
 `pipeline_config.json` and `imputer_config.json` are read by `load_config()` and `load_imputer_config()` in `ml_pipeline/data.py`.
 
@@ -25,14 +25,48 @@ The model sweep reads every `*_config.json` file in this folder, except
 
 | Parameter | Meaning |
 | --- | --- |
-| `data_path` | Path to the input CSV, from the project root. |
+| `data_path` | Path to the input CSV, from the project root. Defaults to the parser output `data/idealista_w_all_features.csv`. |
+| `merge` | Optional object with `path`, `on`, and `columns`. Reads columns from another CSV and joins them by `on` before cleaning. Used to add the existing coordinates from `data/idealista_geocoded.csv` without rerunning geocoding. |
+| `cleaned_data_path` | Path where the cleaned, merged dataset is saved before `sample_rows` and the split. Set to `null` to skip saving. Defaults to `data/dataset_trabalhado.csv`. |
 | `target` | Name of the target column to predict. |
-| `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. |
-| `drop_columns` | List of columns to drop from the features before the split. |
+| `price_limit` | Drop rows with a target value above this number. `null` means no limit. Rows with a missing target are always dropped. Applied after cleaning. |
+| `drop_columns` | List of metadata columns to drop after the `id`, `allowed_values`, and `target_numeric` cleaning rules, and before feature validation. |
+| `cleaning` | Optional data cleaning rules. Applied before the split. See below. |
 | `sample_rows` | Use a random subset of this many rows. `null` uses all rows. Small values are for quick pipeline tests, not for real results. |
 | `num_cols` | Numeric columns. Each one is imputed, then scaled. |
 | `cat_cols` | Categorical columns. Each one is one-hot encoded. |
 | `derived_columns` | Columns the pipeline builds from other columns. List of `{"column", "formula"}` rules. Formulas use column names, numbers and `+ - * /` only. Each derived column must be in `num_cols` or `cat_cols`; a numeric one also needs an entry in `imputer_config.json`. Input columns must exist in the CSV. Do not use the target in a formula. If the CSV has the same column, list it in `drop_columns` so the pipeline builds it fresh. |
+
+### Data cleaning
+
+`cleaning` is optional. All keys are optional. Missing keys mean no cleaning.
+The rules run in the order shown below. Row filters drop rows. Rules with
+`invalid` or `out_of_range` set to `"nan"` keep the row and set the bad value
+to NaN for the imputer.
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Object with `column`, `unique`, `drop_missing`, and optional `keep`. Drops missing or duplicate ids. |
+| `allowed_values` | List of `{"column", "values"}` rules. Keeps only rows whose value, after trim and lower case, is in the list. |
+| `target_numeric` | Object with optional `min`, `exclusive_min`, `max`, `exclusive_max`. Keeps rows where the target is numeric, finite, and in range. |
+| `numeric_columns` | Object of `column: rule` for numeric validation. A rule has `nan` (keep NaN by default), optional `min`, `max`, `exclusive_min`, `exclusive_max`, `integer`, `round_down`, and actions `invalid` and `out_of_range` (`drop` or `nan`). Drops or sets bad values to NaN. |
+| `drop_if_all_zero` | List of columns. Drops rows where all listed columns are zero. |
+| `value_maps` | Object of `column: rule` with `map`, `strip`, `lower`, and `invalid` (`nan` or `drop`). Maps text values to numbers, for example `energy_class`. |
+| `string_columns` | Object of `column: rule` with `strip`, optional `integer_string` (convert whole numbers to text), and `missing` (`drop`, `keep`, or `fill` with `fill_value`). Used for `type_of_moradia`: missing values become the `unknown` category. |
+| `binary_columns` | Object with `prefixes` or `columns` and `invalid` (`drop` or `nan`). Converts flag columns to 0/1 float values and keeps missing values as NaN. |
+| `max_values` | Object of `column: max`. Drops rows where the column is above the max. Keeps NaN. |
+| `price_per_area` | Object with `area_column`, `min`, `max`. Drops rows where `target / area_column` is outside the range. Keeps rows with a missing area. |
+| `drop_exact_duplicates` | If `true`, drops rows that are exact copies in every column. |
+| `to_nan` | List of rules that set bad values to NaN instead of dropping the row. A rule has `column` and one or more of `min` (values below become NaN), `max` (values above become NaN), `less_than_column` (values below another column become NaN). |
+| `median_price_for_feature_duplicates` | If `true`, groups rows with the same feature values and keeps one row with the median target. This stops the same property from appearing in both train and test. |
+
+The price-per-area outlier filter uses the fixed bounds in `price_per_area`,
+not a quantile learned from the full data.
+
+Binary flags keep their missing values as NaN after cleaning. The pipeline
+fills them later with the fixed `binary_imputer` from `imputer_config.json`
+and adds no `_imputed` marker for flags. `type_of_moradia` has no NaN after
+cleaning; rows with no match use the `unknown` category.
 
 ### Split and cross-validation
 
@@ -48,6 +82,7 @@ Rows are split three ways: train, validation, and test.
 | `validation_size` | Part of the rows used as validation set. A number between 0 and 1. |
 | `cv_folds` | Number of folds for the cross-validation on the train set. |
 | `random_state` | Seed for the data split, cross-validation shuffle, and model randomness. The same seed gives the same split and the same results. |
+| `split_file` | Path to the saved train/validation/test split, from the project root. The split is created on the first run and reused when the config and data are unchanged. Changing `cleaning`, `merge`, `drop_columns`, `price_limit`, `sample_rows`, or the data files regenerates it. |
 
 ### Selection and output
 
@@ -60,20 +95,30 @@ Rows are split three ways: train, validation, and test.
 
 ## `imputer_config.json`
 
-Imputer names: `median`, `mean`, `keep_nan`.
+Imputer names: `median`, `mean`, `constant`, `keep_nan`.
 
 - `median`: fill NaN with the column median.
 - `mean`: fill NaN with the column mean.
+- `constant`: fill NaN with a fixed value from the config, for example `{"name": "constant", "value": 0}`.
 - `keep_nan`: keep NaN values as they are.
 
-An imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
+`floor_number` uses constant `0` and `number_of_floors` uses constant `1`.
+The cleaning step keeps their missing values as NaN; the imputer fills them
+inside each fold.
+
+A numeric imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features. `keep_nan` adds no marker.
 
 | Parameter | Meaning |
 | --- | --- |
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
-| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. |
+| `binary_imputer` | Fixed imputer for all binary flag columns (`has_*`, `is_*`, `orientacao_*`). Missing flags use the `constant` value `0`, with no `<col>_imputed` marker. These flags are not in `imputer_sweep`: a missing flag means the listing text did not mention that feature, so a fixed, visible default is easier to explain than a large extra grid. Many flags are almost always missing, so one marker per flag would add 35 mostly redundant columns. |
+| `imputer_sweep` | Columns tested by the joint sweep, and the candidate imputers for each column. The joint sweep tries the full grid: every candidate for every swept column, combined with each other. Binary flags and categorical `type_of_moradia` are not swept. |
 
-## `rf_config.json` and `xgb_config.json`
+`type_of_moradia` has no imputer entry. Cleaning maps missing matches to the
+`unknown` category, and one-hot encoding gives that category its own column.
+The category shows that the type is unknown without guessing a house type.
+
+## Model config files (`*_config.json`)
 
 Each `*_config.json` model file has these keys:
 
@@ -83,3 +128,10 @@ Each `*_config.json` model file has these keys:
 | `name` (optional) | Model name used in file names. Defaults to the file name without `_config.json`. |
 | `params` | Fixed parameters for every run of the model sweep. Empty `{}` keeps the model defaults. |
 | `sweep` | Grid of parameters to try. The sweep tries every combination of the listed values. Each combination starts from `params`. |
+
+Linear model configs (`linear_regression`, `ridge`, `lasso`) also use these keys inside `params`:
+
+| Key | Meaning |
+| --- | --- |
+| `nan_fill` | SimpleImputer strategy for NaN left by a `keep_nan` imputer. `null` adds no fill. |
+| `target_transform` | Target transform: `none`, `log1p`, or `log`. Predictions and metrics stay in EUR. |
