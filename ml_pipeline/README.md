@@ -78,6 +78,14 @@ the user gives it:
   scikit-learn (1.4+) also lets RandomForest accept NaN; older versions fail.
   (implemented)
 
+### 1b. Block-level strategies
+
+These use several columns together:
+
+- `knn`: fill missing numeric values from the `n_neighbors` closest training
+  rows, using scaled numeric features for distance. Configure it with
+  `knn` settings and `knn_sweep` in `imputer_config.json`. (implemented)
+
 ### 2. Column-specific strategies (tailored for one column)
 
 Some columns need a rule that only makes sense for that column:
@@ -109,6 +117,7 @@ ml_pipeline/
 │   ├── column_imputer.py        # sklearn transformer: one column + one imputer
 │   ├── column_imputed_indicator.py # 0/1 column: 1 where a value was imputed
 │   ├── derived_columns.py       # sklearn transformer: adds columns from formulas
+│   ├── knn_block_imputer.py     # sklearn transformer: block-level KNN imputer
 │   └── preprocessor.py          # builds the preprocessor from config
 ├── models/
 │   ├── lasso_model.py
@@ -226,6 +235,7 @@ The preprocessor output with derived columns looks like this:
 Pipeline (inside the saved model)
 │
 ├─ derive: DerivedColumns     add <column> from formula
+├─ knn: KnnBlockImputer       fill KNN columns and add their markers
 │
 └─ columns: ColumnTransformer (impute, scale, markers, one-hot)
 ```
@@ -246,7 +256,10 @@ Pipeline (inside the saved model)
 The model sweeps (Step 1) use the default `imputers`. The joint sweep
 (Step 2) tests every combination of the candidates in `imputer_sweep`:
 the full grid over the swept columns. Columns outside `imputer_sweep` keep
-their default from `imputers`.
+their default from `imputers`. It then adds the KNN presets from `knn_sweep`
+(`k = 7` and `k = 9`), which override the selected columns in `knn_sweep.columns`.
+The current config has 256 simple combinations plus 2 KNN presets, for 258
+combinations in total.
 
 The joint sweep prints a warning if a column in `imputer_sweep` has no NaN in
 the training set. All candidates give the same result for such a column, so
@@ -320,7 +333,8 @@ train set, and the test set is used only for the final report.
 ## Current state
 
 Generic imputers `median`, `mean`, `constant`, and `keep_nan` are implemented
-and used inside the saved pipeline. Missing `area_util_m2` is not filled from
+and used inside the saved pipeline. The block-level `knn` imputer is also
+implemented and tested through `knn_sweep`. Missing `area_util_m2` is not filled from
 `area_bruta_m2`: it stays as NaN and is handled by the configured imputer
 (median by default). `floor_number` uses constant `0` and `number_of_floors`
 uses constant `1`. Binary flags use the fixed `binary_imputer` constant `0`
