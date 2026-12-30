@@ -1,0 +1,12 @@
+\begin{tabular}{p{2.6cm}p{5.4cm}p{6.8cm}}
+\toprule
+Aspeto & Processo inicial & Pipeline atual \\
+\midrule
+Organização do trabalho & Notebooks e passos manuais separados & Execução única a partir de configurações e código reutilizável \\
+Seleção de modelos & Parâmetros escolhidos com base no conjunto de teste & Validação para os parâmetros e validação cruzada no treino para a escolha final \\
+Uso do conjunto de teste & Usado durante a seleção, produzindo resultados otimistas & Usado uma única vez na avaliação final \\
+Reprodutibilidade & Difícil de repetir e comparar entre execuções & Divisão guardada, semente fixa e configuração registada \\
+Registo de resultados & Resultados dispersos por notebooks & Ficheiros CSV e JSON e modelos guardados automaticamente \\
+Execução de varrimentos & Inviável manualmente para centenas de combinações & Sweep automático de 512 combinações de imputação por modelo \\
+\bottomrule
+\end{tabular}

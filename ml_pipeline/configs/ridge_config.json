@@ -5,8 +5,8 @@
     "target_transform": "log1p"
   },
   "sweep": {
-    "alpha": [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0],
+    "alpha": [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0, 30000.0],
     "fit_intercept": [true, false],
-    "positive": [false, true]
+    "positive": [false]
   }
 }
