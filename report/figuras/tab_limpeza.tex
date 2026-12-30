@@ -1,0 +1,18 @@
+\begin{tabular}{llr}
+\toprule
+Regra & Efeito & Linhas \\
+\midrule
+Ano de construção inválido & Remover linha & 1 122 \\
+Área bruta acima do máximo (2 000 m²) & Remover linha & 131 \\
+Área útil acima do máximo (500 m²) & Remover linha & 163 \\
+Lote acima do máximo (100 000 m²) & Remover linha & 19 \\
+Quartos acima do máximo (10) & Remover linha & 44 \\
+Casas de banho acima do máximo (10) & Remover linha & 10 \\
+Preço por m² fora de 500--15 000 EUR/m² & Remover linha & 69 \\
+Duplicados exatos & Remover linha & 311 \\
+Duplicados de características (mediana do preço) & Agrupar linha & 339 \\
+Ano de construção inferior a 1900 & Definir como NaN & 17 \\
+Lote menor do que a área bruta & Definir como NaN & 965 \\
+\textbf{Total de linhas removidas ou agrupadas} & -- & \textbf{2 208} \\
+\bottomrule
+\end{tabular}

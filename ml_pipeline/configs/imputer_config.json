@@ -19,6 +19,7 @@
     "lote_size_m2": ["median", "mean"],
     "construction_year": ["median", "mean"],
     "floor_number": [{"name": "constant", "value": 0}, "median"],
+    "area_bruta_m2": ["median", "mean"],
     "area_util_m2": ["median", "mean"],
     "energy_class": ["median", "mean"],
     "latitude": ["median", "mean"],
