@@ -186,6 +186,12 @@ For each numeric column whose imputer fills missing values (`median`, `mean`,
 `constant`), the preprocessor adds a binary column `<column>_imputed`: 1 if the
 imputer filled that cell, 0 if the original value was present.
 
+The marker is added only when the training data has at least one NaN in that
+column. A column with no NaN in the training data gets no marker column. The
+same rule applies to KNN columns. Derived columns are checked after their
+formula is applied. If validation or test data has a NaN in a column that had
+no NaN in train, the imputer still fills it, but there is no marker column.
+
 Binary flags are missing when the listing text does not mention the feature.
 They use the fixed `binary_imputer` from `imputer_config.json` (constant `0`)
 and are not swept. They get no `_imputed` marker. Many flags are almost always
@@ -195,9 +201,11 @@ become the `unknown` category during cleaning; one-hot encoding gives
 `unknown` its own column.
 
 - Numeric columns with `keep_nan` get **no** marker column, because nothing is imputed.
-- Numeric markers are always added (fixed, not swept).
+- Marker columns are fixed by the training data, not swept.
 - The marker is created inside the sklearn pipeline. It is fitted per
-  cross-validation fold and stored inside the saved model.
+  cross-validation fold and stored inside the saved model. The train/validation/test
+  split uses the full train set for the decision, so all folds and the final
+  model have the same columns.
 - The imputer reports the marker with `imputed_mask(df)` in
   `base_imputer.py`. New imputers that fill NaN get it automatically.
 - The marker column is not scaled (it stays 0/1).
@@ -374,9 +382,10 @@ cleaned, merged data is saved to `data/dataset_trabalhado.csv` before sampling
 and the split. The notebook folder is not used by the workflow and the notebook
 export cells are retired. The second selection step (joint model + imputer
 search with cross-validation) is implemented in `run_pipeline.py`. The
-imputed-value indicator is implemented too: every numeric column with an
-imputer that fills NaN gets a `<column>_imputed` column. Binary flags use the
-fixed constant `0` without markers. Model fusion is implemented in
+imputed-value indicator is implemented too: a numeric column with an imputer
+that fills NaN gets a `<column>_imputed` column only when the training data has
+at least one NaN in that column. This applies to normal and KNN imputers.
+Binary flags use the fixed constant `0` without markers. Model fusion is implemented in
 `ml_pipeline/fusion.py` with the weighted average groups from
 `pipeline_config.json`. Selection uses the shared metric helpers in
 `ml_pipeline/metrics.py`, including `rmsle`. An unknown `selection_metric`

@@ -119,7 +119,7 @@ The block-level `knn` imputer fills several numeric columns together. It finds t
 The cleaning step keeps their missing values as NaN; the imputer fills them
 inside each fold.
 
-A numeric imputer that fills NaN also adds a 0/1 marker column `<col>_imputed` to the features, including `knn`. `keep_nan` adds no marker.
+A numeric imputer that fills NaN adds a 0/1 marker column `<col>_imputed` only when the training data has at least one NaN in that column. This applies to normal and `knn` imputers. `keep_nan` adds no marker. A column with no NaN in train gets no marker column.
 
 | Parameter | Meaning |
 | --- | --- |
