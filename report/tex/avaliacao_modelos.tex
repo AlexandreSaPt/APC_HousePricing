@@ -12,9 +12,3 @@ O RMSLE garante que valores preenchidos de forma incorreta não tenham uma influ
 \text{RMSLE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\ln(\hat{y}_i + 1) - \ln(y_i + 1)\right)^2}
 \label{eq:RMSLE}
 \end{equation}
-
-\subsection{Modelos de referência}
-
-Para termos um valor de referência de erro, desenvolveu-se um modelo de referência. Este modelo deve ser um modelo extremamente simples, que não terá qualquer outra função para além de ser um meio de comparação com os modelos mais complexos. Inicialmente pensou-se em recorrer à mediana dos dados, no entanto, pela excessiva simplificação de um problema tão complexo, achou-se que o valor obtido teria uma relevância extremamente limitada. Para uma performance melhor mantendo a simplicidade, recorreu-se ao método de vizinhos mais próximos. Neste trabalho usamos vizinhanças de $K=7$ vizinhos.
-
-Para selecionar os vizinhos mais próximos, é feita a distância euclidiana de todas as variáveis, escolhendo-se os menores valores obtidos. Para que variáveis muito grandes em módulo, como área útil, não tivessem um peso maior que as restantes, estandardizou-se os dados do \textit{trainning set} antes de qualquer operação. Decidiu-se usar contentores de sete elementos para evitar que \textit{outliers} afetem a previsão. Tirando partido do elevado número de amostras do \textit{dataset}, decidiu-se escolher os sete mais próximos por ser um bom compromisso entre uma pequena percentagem do \textit{dataset} representada, sensibilidade a \textit{outliers} e simplicidade.  
