@@ -16,8 +16,13 @@ Step 2: joint sweep (K-fold CV on train)
   │  gives   best params + full imputer mapping per model
   ▼
 Step 3: final report (fit on train, score on test once)
-     writes  final_results.csv
-             saved_models/<name>_best.joblib
+  │  writes  final_results.csv
+  │          saved_models/<name>_best.joblib
+  ▼
+Step 4: fusion (K-fold CV on train picks weights, score on test once)
+     writes  fusion_sweep_results.csv
+             fusion_results.csv
+             saved_models/fusion_best.joblib
 ```
 
 ## Step 1: model sweeps
@@ -49,7 +54,7 @@ The test scores are for the report only. They are not used to choose any config.
 
 ## Step 4: fusion
 
-Fusion runs after Step 3 when `fusion` is set in `pipeline_config.json`. It combines the tuned models with a weighted average. Each group is averaged first (the `linear` group is the mean of `linear_regression`, `ridge`, and `lasso`), then the groups are combined. Weights are chosen by K-fold cross-validation on the train set.
+Fusion runs after Step 3 when `fusion` is set in `pipeline_config.json`. It combines the tuned models with a weighted average. Each group is averaged first (the `linear` group is the mean of `linear_regression`, `ridge`, and `lasso`), then the groups are combined. Weights are chosen by K-fold cross-validation on the train set with `selection_metric`. The test set is used once for the fused model report, not to pick the weights.
 
 | File | Content |
 | --- | --- |

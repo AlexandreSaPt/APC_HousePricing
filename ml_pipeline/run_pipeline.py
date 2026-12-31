@@ -21,7 +21,13 @@ from ml_pipeline.data import (
     load_or_create_split,
 )
 from ml_pipeline.fusion import run_fusion
-from ml_pipeline.metrics import evaluate_predictions
+from ml_pipeline.metrics import (
+    LOWER_IS_BETTER,
+    METRIC_KEYS,
+    evaluate_predictions,
+    is_better,
+    validate_selection_metric,
+)
 from ml_pipeline.preprocessing import build_preprocessor
 
 
@@ -29,8 +35,6 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = BASE_DIR / "configs"
 SHARED_CONFIG_NAME = "pipeline_config.json"
 IMPUTER_CONFIG_NAME = IMPUTER_CONFIG_PATH.name
-METRIC_KEYS = ("mae", "rmse", "r2", "mape_pct")
-LOWER_IS_BETTER = ("mae", "rmse", "mape_pct")
 
 
 def load_trainer_class(path):
@@ -43,14 +47,6 @@ def expand_sweep(params, sweep):
     keys = list(sweep)
     for values in itertools.product(*(sweep[key] for key in keys)):
         yield {**params, **dict(zip(keys, values))}
-
-
-def is_better(score, best_score, metric):
-    if best_score is None:
-        return True
-    if metric in LOWER_IS_BETTER:
-        return score < best_score
-    return score > best_score
 
 
 def make_preprocessor_factory(
@@ -359,6 +355,7 @@ def parse_args():
 def main():
     args = parse_args()
     pipeline_config = load_config()
+    validate_selection_metric(pipeline_config["selection_metric"])
     imputer_config = load_imputer_config()
     saved_models_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
     results_dir = PROJECT_ROOT / pipeline_config["results_dir"]

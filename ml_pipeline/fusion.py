@@ -6,11 +6,13 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.model_selection import KFold
 
-from ml_pipeline.metrics import evaluate_predictions
+from ml_pipeline.metrics import (
+    LOWER_IS_BETTER,
+    METRIC_KEYS,
+    evaluate_predictions,
+    is_better,
+)
 from ml_pipeline.models.fusion_model import FusionModel
-
-LOWER_IS_BETTER = ("mae", "rmse", "rmsle", "mape_pct")
-METRIC_KEYS = ("mae", "rmse", "rmsle", "r2", "mape_pct")
 
 
 def _compositions(total, parts):
@@ -33,14 +35,6 @@ def weight_grid(groups, step):
         yield {
             group: part / units for group, part in zip(groups, parts)
         }
-
-
-def _is_better(score, best_score, metric):
-    if best_score is None:
-        return True
-    if metric in LOWER_IS_BETTER:
-        return score < best_score
-    return score > best_score
 
 
 def out_of_fold_predictions(models, X_train, y_train, folds, random_state):
@@ -123,7 +117,7 @@ def run_fusion(
         row = {f"w_{group}": value for group, value in weights.items()}
         row.update({f"cv_{key}": scores[key] for key in METRIC_KEYS})
         rows.append(row)
-        if _is_better(scores[metric], best_score, metric):
+        if is_better(scores[metric], best_score, metric):
             best_score = scores[metric]
             best_weights = dict(weights)
 
