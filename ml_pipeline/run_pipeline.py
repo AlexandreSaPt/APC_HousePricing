@@ -28,7 +28,7 @@ from ml_pipeline.metrics import (
     is_better,
     validate_selection_metric,
 )
-from ml_pipeline.preprocessing import build_preprocessor
+from ml_pipeline.preprocessing import build_preprocessor, columns_with_nan
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -50,10 +50,20 @@ def expand_sweep(params, sweep):
 
 
 def make_preprocessor_factory(
-    columns, pipeline_config, imputers, binary_imputer=None, knn_options=None
+    columns,
+    pipeline_config,
+    imputers,
+    binary_imputer=None,
+    knn_options=None,
+    nan_columns=None,
 ):
     return lambda: build_preprocessor(
-        columns, pipeline_config, imputers, binary_imputer, knn_options
+        columns,
+        pipeline_config,
+        imputers,
+        binary_imputer,
+        knn_options,
+        nan_columns=nan_columns,
     )
 
 
@@ -215,6 +225,7 @@ def run_joint_sweep(
     random_state = pipeline_config.get("random_state", 42)
     binary_imputer = imputer_config.get("binary_imputer")
     knn_options = imputer_config.get("knn")
+    nan_columns = columns_with_nan(X_train, pipeline_config)
     warn_sweep_without_nan(X_train, imputer_config)
     combos = build_imputer_grid(imputer_config, imputers)
 
@@ -247,6 +258,7 @@ def run_joint_sweep(
                     trial_imputers,
                     binary_imputer,
                     knn_options,
+                    nan_columns=nan_columns,
                 )
                 trainer = trainer_cls(
                     name=name, params=params, preprocessor_factory=factory
@@ -302,6 +314,7 @@ def run_final(
 ):
     """Fit each model winner on train, report on test once, and save it."""
     metric = pipeline_config["selection_metric"]
+    nan_columns = columns_with_nan(X_train, pipeline_config)
     rows = []
 
     for name, best in best_per_model.items():
@@ -311,6 +324,7 @@ def run_final(
             best["imputers"],
             best.get("binary_imputer"),
             best.get("knn_options"),
+            nan_columns=nan_columns,
         )
         trainer = best["trainer_cls"](
             name=name, params=best["params"], preprocessor_factory=factory
@@ -370,8 +384,14 @@ def main():
     imputers = dict(imputer_config["imputers"])
     binary_imputer = imputer_config.get("binary_imputer")
     knn_options = imputer_config.get("knn")
+    nan_columns = columns_with_nan(X_train, pipeline_config)
     preprocessor_factory = make_preprocessor_factory(
-        X_train.columns, pipeline_config, imputers, binary_imputer, knn_options
+        X_train.columns,
+        pipeline_config,
+        imputers,
+        binary_imputer,
+        knn_options,
+        nan_columns=nan_columns,
     )
 
     model_results = run_model_sweeps(

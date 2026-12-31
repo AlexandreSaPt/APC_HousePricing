@@ -37,8 +37,31 @@ def _knn_parameters(knn_cols, imputers, knn_options):
     return next(iter(neighbors)), next(iter(weights))
 
 
+def columns_with_nan(X, config):
+    """Return feature columns with at least one NaN in the given data.
+
+    Derived columns are built first because a formula can make a NaN value
+    even when its input columns have no NaN.
+    """
+    derived_rules = config.get("derived_columns", [])
+    frame = X
+    if derived_rules:
+        frame = DerivedColumns(derived_rules).fit_transform(X)
+    features = set(config.get("num_cols", [])) | set(config.get("cat_cols", []))
+    return {
+        col
+        for col in features
+        if col in frame.columns and frame[col].isna().any()
+    }
+
+
 def build_preprocessor(
-    columns, config, imputers, binary_imputer=None, knn_options=None
+    columns,
+    config,
+    imputers,
+    binary_imputer=None,
+    knn_options=None,
+    nan_columns=None,
 ):
     """Build a fresh, unfitted preprocessor for the given feature columns.
 
@@ -46,6 +69,9 @@ def build_preprocessor(
     {"lote_size_m2": "median", "construction_year": "keep_nan"}.
     binary_imputer is the fixed strategy used for binary flag columns.
     knn_options holds shared KNN settings: feature_columns and weights.
+    nan_columns is the set of feature columns with at least one NaN in the
+    training data. Only those columns get a <column>_imputed marker. When it
+    is None, every numeric column is treated as having NaN.
     """
     num_cols = config["num_cols"]
     cat_cols = config["cat_cols"]
@@ -55,6 +81,10 @@ def build_preprocessor(
         binary_imputer = {"name": "constant", "value": 0}
     knn_options = knn_options or {}
     derived_cols = {rule["column"] for rule in derived_rules}
+    if nan_columns is None:
+        nan_columns = set(num_cols)
+    else:
+        nan_columns = set(nan_columns)
 
     # Each derived column must be routed through the normal column handling.
     # A formula must use feature columns only; the target is not in X.
@@ -90,6 +120,7 @@ def build_preprocessor(
                 + ", ".join(unknown_features)
                 + "."
             )
+        knn_marker_columns = [col for col in knn_cols if col in nan_columns]
         knn_step = (
             "knn",
             KnnBlockImputer(
@@ -97,17 +128,19 @@ def build_preprocessor(
                 feature_columns=feature_columns,
                 n_neighbors=n_neighbors,
                 weights=weights,
+                marker_columns=knn_marker_columns,
             ),
         )
 
     transformers = []
     for col in num_cols:
         if is_knn_imputer(imputers[col]):
-            # The KNN step already filled this column and added its marker.
+            # The KNN step already filled this column.
             transformers.append((col, StandardScaler(), [col]))
-            transformers.append(
-                (f"{col}_imputed", "passthrough", [f"{col}_imputed"])
-            )
+            if col in nan_columns:
+                transformers.append(
+                    (f"{col}_imputed", "passthrough", [f"{col}_imputed"])
+                )
             continue
 
         transformers.append(
@@ -122,7 +155,7 @@ def build_preprocessor(
                 [col],
             )
         )
-        if create_imputer(imputers[col]).fills_missing:
+        if create_imputer(imputers[col]).fills_missing and col in nan_columns:
             transformers.append(
                 (
                     f"{col}_imputed",
