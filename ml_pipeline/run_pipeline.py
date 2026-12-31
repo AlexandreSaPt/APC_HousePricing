@@ -68,6 +68,33 @@ def make_preprocessor_factory(
     )
 
 
+def merge_results(path, new_rows, signature):
+    """Write new_rows to path, keeping the saved rows of the other models.
+
+    All old rows of a model that was just run are replaced. Each new row
+    records the split signature; kept rows from a different or unknown split
+    are reported, because their scores may not be comparable.
+    """
+    new = pd.DataFrame(new_rows).assign(split_signature=signature)
+    if path.exists():
+        old = pd.read_csv(path)
+        kept = old[~old["model"].isin(new["model"])]
+        if not kept.empty:
+            if "split_signature" in kept.columns:
+                unverified = kept[kept["split_signature"] != signature]
+            else:
+                unverified = kept
+            if not unverified.empty:
+                names = ", ".join(unverified["model"].unique())
+                print(
+                    f"WARNING: {path.name} keeps rows from a different or "
+                    f"unknown split for: {names}. Rerun these models before "
+                    "comparing their scores."
+                )
+            new = pd.concat([kept, new], ignore_index=True)
+    new.to_csv(path, index=False)
+
+
 def run_model_sweeps(
     pipeline_config,
     results_dir,
@@ -298,7 +325,11 @@ def run_joint_sweep(
                         "knn_options": knn_options,
                     }
 
-    pd.DataFrame(rows).to_csv(results_dir / "joint_sweep_results.csv", index=False)
+    merge_results(
+        results_dir / "joint_sweep_results.csv",
+        rows,
+        split_signature(pipeline_config),
+    )
     return best_per_model
 
 
@@ -352,7 +383,11 @@ def run_final(
             f"cv_{metric}={best['score']:.4f} test_{metric}={test_scores[metric]:.4f}"
         )
 
-    pd.DataFrame(rows).to_csv(results_dir / "final_results.csv", index=False)
+    merge_results(
+        results_dir / "final_results.csv",
+        rows,
+        split_signature(pipeline_config),
+    )
 
 
 def parse_args():
@@ -476,6 +511,18 @@ def main():
         y_test,
         dataset=dataset,
     )
+    if not (pipeline_config.get("fusion") or {}).get("groups"):
+        return
+    try:
+        models = validate_fusion_models(
+            pipeline_config, saved_models_dir, X_test, dataset
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        print(
+            f"Skipping fusion: {exc} Any existing fusion results were not "
+            "updated."
+        )
+        return
     run_fusion(
         pipeline_config,
         saved_models_dir,
@@ -484,6 +531,7 @@ def main():
         y_train,
         X_test,
         y_test,
+        models=models,
     )
 
 
