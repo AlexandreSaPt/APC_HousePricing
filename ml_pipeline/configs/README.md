@@ -88,7 +88,7 @@ Rows are split three ways: train, validation, and test.
 
 | Parameter | Meaning |
 | --- | --- |
-| `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `rmsle`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. Default: `rmsle`. |
+| `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `rmsle`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. Default: `rmsle`. `rmsle` is the RMSE between the log of the true prices and the log of the predictions; predictions below 0 are set to 0 before the log. An unknown value stops the run with an error. |
 | `top_n_params` | How many best parameter sets per model, from the validation sweep, go to the joint search. |
 | `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. |
 | `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. |
@@ -102,7 +102,7 @@ Rows are split three ways: train, validation, and test.
 | `groups` | Object of group name to model name list. Each group is the simple average of its member models. The default `linear` group averages `linear_regression`, `ridge`, and `lasso`; `rf` and `xgb` are single-model groups. |
 | `weight_step` | Grid step for the weights. The weights of all groups sum to 1. For example `0.05` tries every combination in steps of 0.05. |
 
-Fusion runs after the final models are saved. It needs a `<name>_best.joblib` for every listed model. If one is missing, fusion is skipped. It uses K-fold cross-validation on the train set to pick the weights, then scores the fused model once on the test set. The fused model is saved as `saved_models/fusion_best.joblib`. Result files: `results/fusion_sweep_results.csv` (one row per weight combination) and `results/fusion_results.csv` (best weights and test scores).
+Fusion runs after the final models are saved. It needs a `<name>_best.joblib` for every listed model. If one is missing, fusion is skipped. It uses K-fold cross-validation on the train set with `selection_metric` to pick the weights, then scores the fused model once on the test set. The fused model is saved as `saved_models/fusion_best.joblib`. Result files: `results/fusion_sweep_results.csv` (one row per weight combination) and `results/fusion_results.csv` (best weights and test scores).
 
 ## `imputer_config.json`
 

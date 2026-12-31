@@ -17,8 +17,15 @@ python -m ml_pipeline.run_pipeline --model xgb rf
 ```
 
 All other steps run the same way: model sweeps, top params, joint sweep,
-then one test score per selected model. `final_results.csv` holds only the
-selected models. With no `--model`, all models run.
+final report, and then fusion. Fusion needs a saved model for every model in
+its groups. If a run with `--model` leaves some of them missing, fusion is
+skipped with a message. `final_results.csv` holds only the selected models.
+With no `--model`, all models run.
+
+Selection uses `selection_metric` from `pipeline_config.json` (default
+`rmsle`). The supported metrics are `mae`, `rmse`, `rmsle`, `r2`, and
+`mape_pct`. Lower is better except for `r2`. An unknown value stops the run
+with an error. All supported metrics are still written in the result files.
 
 For a quick test of the pipeline, set `sample_rows` in
 `pipeline_config.json` to a small number (for example 1000). The loader then
@@ -50,12 +57,19 @@ Split rows: train / validation / test
   │                           top params × every imputer combo (full grid)
   │                           → results/joint_sweep_results.csv
   │
-  └─ train to fit, test ──► Step 3: final report (best config per model)
-                              → saved_models/<name>_best.joblib
-                              → results/final_results.csv
+  ├─ train to fit, test ──► Step 3: final report (best config per model)
+  │                           → saved_models/<name>_best.joblib
+  │                           → results/final_results.csv
+  │
+  └─ saved models, train K-fold ──► Step 4: fusion (weighted average groups)
+                              → saved_models/fusion_best.joblib
+                              → results/fusion_sweep_results.csv
+                              → results/fusion_results.csv
 ```
 
-The test set is used only in Step 3. No choice in Steps 1 and 2 looks at it.
+The test set is used only in Step 3 and Step 4, once each, for the final
+scores. No choice uses it: model sweeps use the validation set, and the joint
+sweep and fusion weights use K-fold CV on the train set.
 
 ## Imputation strategies
 
@@ -124,15 +138,16 @@ ml_pipeline/
 │   ├── linear_base.py
 │   ├── linear_regression_model.py
 │   ├── NN_baseline.py
+│   ├── fusion_model.py          # weighted average of the model groups
 │   ├── rf_model.py
 │   ├── ridge_model.py
 │   └── xgb_model.py
 ├── configs/
-│   ├── imputer_config.json      # default imputer per column + sweep + selection model
+│   ├── imputer_config.json      # default imputer per column, sweep, and KNN presets
 │   ├── lasso_config.json
 │   ├── linear_regression_config.json
 │   ├── nearest_neighbours_config.json
-│   ├── pipeline_config.json     # data, split, and output settings
+│   ├── pipeline_config.json     # data, split, selection metric, fusion, and output settings
 │   ├── rf_config.json
 │   ├── ridge_config.json
 │   ├── xgb_config.json
@@ -145,7 +160,8 @@ ml_pipeline/
 │   └── visualize.ipynb
 ├── base_trainer.py
 ├── data.py
-├── metrics.py
+├── fusion.py                    # weight sweep and fused model
+├── metrics.py                   # shared metric keys, direction, and checks
 ├── run_pipeline.py
 └── README.md
 ```
@@ -305,15 +321,23 @@ The runner does these steps:
 6. **Report on the test set once.** For each model, fit its best config on
    the train set and report its score on the test set. The test score is
    used only for the report, not for any choice.
+7. **Fuse the tuned models.** Combine the saved models in their groups. The
+   `linear` group is the mean of `linear_regression`, `ridge`, and `lasso`;
+   `rf` and `xgb` are single-model groups. Sweep the group weights with
+   K-fold CV on the train set, select the best weights with
+   `selection_metric`, and report the fused model on the test set once.
 
 Output files (one row per run, written at the end of each step):
 
 - In `saved_models/`: `<name>_best.joblib`, the best config of each model,
-  fitted on train.
+  fitted on train, and `fusion_best.joblib`, the fused model with its
+  groups and weights.
 - In `results/`: the CSV and JSON result files, for example
   `final_results.csv` (one row per model, with its best config, CV score,
-  and test score) and `joint_sweep_results.csv` (one row per model,
-  parameter set, and imputer combination).
+  and test score), `joint_sweep_results.csv` (one row per model, parameter
+  set, and imputer combination), `fusion_sweep_results.csv` (one row per
+  weight combination), and `fusion_results.csv` (best weights and test
+  scores).
 
 `results/README.md` explains each result file.
 
@@ -328,7 +352,8 @@ extra runtime.
 The older runner picked the best params by the test score, so the score was
 a little too optimistic. The second step above fixes the selection: model
 sweeps use the validation set, the joint search uses cross-validation on the
-train set, and the test set is used only for the final report.
+train set, and the test set is used only for the final reports in Step 3 and
+Step 4.
 
 ## Current state
 
@@ -351,4 +376,8 @@ export cells are retired. The second selection step (joint model + imputer
 search with cross-validation) is implemented in `run_pipeline.py`. The
 imputed-value indicator is implemented too: every numeric column with an
 imputer that fills NaN gets a `<column>_imputed` column. Binary flags use the
-fixed constant `0` without markers.
+fixed constant `0` without markers. Model fusion is implemented in
+`ml_pipeline/fusion.py` with the weighted average groups from
+`pipeline_config.json`. Selection uses the shared metric helpers in
+`ml_pipeline/metrics.py`, including `rmsle`. An unknown `selection_metric`
+stops the run with an error.
