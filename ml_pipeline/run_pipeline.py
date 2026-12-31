@@ -20,6 +20,7 @@ from ml_pipeline.data import (
     load_imputer_config,
     load_or_create_split,
 )
+from ml_pipeline.fusion import run_fusion
 from ml_pipeline.metrics import evaluate_predictions
 from ml_pipeline.preprocessing import build_preprocessor
 
@@ -400,6 +401,15 @@ def main():
         results_dir,
         saved_models_dir,
         best_per_model,
+        X_train,
+        y_train,
+        X_test,
+        y_test,
+    )
+    run_fusion(
+        pipeline_config,
+        saved_models_dir,
+        results_dir,
         X_train,
         y_train,
         X_test,

@@ -3,7 +3,7 @@
 This folder holds the result files written by `run_pipeline.py`.
 The trained model files (`.joblib`) are in `ml_pipeline/saved_models/`.
 
-All metrics are computed by `ml_pipeline/metrics.py`: `mae`, `rmse`, `r2`, and `mape_pct`.
+All metrics are computed by `ml_pipeline/metrics.py`: `mae`, `rmse`, `rmsle`, `r2`, and `mape_pct`. `rmsle` is the RMSE between the log of the true prices and the log of the predictions; predictions below 0 are set to 0 before the log.
 
 ```text
 Step 1: model sweeps (train → validation)
@@ -35,7 +35,7 @@ This file comes from testing each top parameter set with each imputer combo, by 
 
 | File | Content |
 | --- | --- |
-| `joint_sweep_results.csv` | One row per model, parameter set, and imputer combo. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), the mean fold scores `cv_mae`, `cv_rmse`, `cv_r2`, `cv_mape_pct`, and `fold_scores` (JSON text, the score list per fold). Binary flags are not part of `imputers`: they always use the fixed `binary_imputer` from `imputer_config.json`, which is stored in the saved model. |
+| `joint_sweep_results.csv` | One row per model, parameter set, and imputer combo. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), the mean fold scores `cv_mae`, `cv_rmse`, `cv_rmsle`, `cv_r2`, `cv_mape_pct`, and `fold_scores` (JSON text, the score list per fold). Binary flags are not part of `imputers`: they always use the fixed `binary_imputer` from `imputer_config.json`, which is stored in the saved model. |
 
 ## Step 3: final report
 
@@ -43,8 +43,19 @@ This file comes from fitting the best config of each model on the train set and 
 
 | File | Content |
 | --- | --- |
-| `final_results.csv` | One row per model. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), `cv_<metric>` (the mean CV score that selected this config), and `test_mae`, `test_rmse`, `test_r2`, `test_mape_pct` (the test scores). |
+| `final_results.csv` | One row per model. Columns: `model`, `params` (JSON text), `imputers` (JSON text, the full mapping of numeric column to imputer), `cv_<metric>` (the mean CV score that selected this config), and `test_mae`, `test_rmse`, `test_rmsle`, `test_r2`, `test_mape_pct` (the test scores). |
 
 The test scores are for the report only. They are not used to choose any config.
 
-With `--model`, the files hold only the selected models. Files of other models from an older run stay in the folder until they are overwritten.
+## Step 4: fusion
+
+Fusion runs after Step 3 when `fusion` is set in `pipeline_config.json`. It combines the tuned models with a weighted average. Each group is averaged first (the `linear` group is the mean of `linear_regression`, `ridge`, and `lasso`), then the groups are combined. Weights are chosen by K-fold cross-validation on the train set.
+
+| File | Content |
+| --- | --- |
+| `fusion_sweep_results.csv` | One row per weight combination, sorted by `selection_metric`. Columns: `w_<group>` and `cv_mae`, `cv_rmse`, `cv_rmsle`, `cv_r2`, `cv_mape_pct`. |
+| `fusion_results.csv` | One row for the best weights: `model`, `groups` (JSON), `weights` (JSON), `cv_<metric>`, and `test_mae`, `test_rmse`, `test_rmsle`, `test_r2`, `test_mape_pct`. |
+
+The fused model is saved as `saved_models/fusion_best.joblib` and can be loaded with `load_fusion()` from `ml_pipeline/models/fusion_model.py`. If a needed `<name>_best.joblib` is missing (for example after `--model` runs only some models), fusion is skipped with a message.
+
+With `--model`, the model files hold only the selected models. Files of other models from an older run stay in the folder until they are overwritten.
