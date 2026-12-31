@@ -3,12 +3,11 @@
 This project explores house prices in Portugal's Porto district and rental
 prices in Madrid. The main folders are:
 
-| Folder | What it contains |
-|---|---|
-| [`data/`](data/) | Listing data and datasets prepared for analysis. |
-| [`data_scripts/`](data_scripts/) | Tools for collecting, preparing, and mapping listing data. Start with its [guide](data_scripts/README.md). |
-| [`ml_pipeline/`](ml_pipeline/) | Config-driven cleaning, imputation, model training, sweeps, and fusion for the Porto and Madrid datasets. See its [guide](ml_pipeline/README.md). |
-| [`notebooks/`](notebooks/) | Old exploration notebooks. They are not part of the current data workflow. |
+| Folder                           | What it contains                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`data/`](data/)                 | Listing data and datasets prepared for analysis.                                                                                                  |
+| [`data_scripts/`](data_scripts/) | Tools for collecting, preparing, and mapping listing data. Start with its [guide](data_scripts/README.md).                                        |
+| [`ml_pipeline/`](ml_pipeline/)   | Config-driven cleaning, imputation, model training, sweeps, and fusion for the Porto and Madrid datasets. See its [guide](ml_pipeline/README.md). |
 
 ## Data flow
 

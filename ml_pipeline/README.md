@@ -1,4 +1,4 @@
-# ml_pipeline
+# ml\_pipeline
 
 Training and sweep pipeline for the house price models. It runs one dataset
 at a time: `porto` (sale prices) or `madrid` (monthly rent). Each dataset has
@@ -43,13 +43,13 @@ sets. `--model` cannot be used with `--fusion-only`.
 
 Fusion-only runs these checks before the weight search:
 
-- Every `<name>_best.joblib` for the models in `fusion.groups` exists in the
+* Every `<name>_best.joblib` for the models in `fusion.groups` exists in the
   dataset `saved_models_dir`.
-- Each file loads and has the expected model name and a usable `predict`
+* Each file loads and has the expected model name and a usable `predict`
   method.
-- Each model can predict on `X_test` and returns one finite value per row.
-- The saved `dataset` matches `--dataset`, when the file has this metadata.
-- The saved `split_signature` matches the current split, when the file has this
+* Each model can predict on `X_test` and returns one finite value per row.
+* The saved `dataset` matches `--dataset`, when the file has this metadata.
+* The saved `split_signature` matches the current split, when the file has this
   metadata.
 
 New final models save `dataset` and `split_signature` in the `.joblib` file.
@@ -125,11 +125,11 @@ There are two kinds of strategies.
 These look only at the column itself, so the same rule works for any column
 the user gives it:
 
-- `median`: fill NaN with the median of the column. (implemented)
-- `mean`: fill NaN with the average of the column. (implemented)
-- `mode`: fill NaN with the most common value. (planned)
-- `constant`: fill NaN with a fixed value from the config. (implemented)
-- `keep_nan`: do not fill; leave NaN in place. XGBoost accepts NaN. Modern
+* `median`: fill NaN with the median of the column. (implemented)
+* `mean`: fill NaN with the average of the column. (implemented)
+* `mode`: fill NaN with the most common value. (planned)
+* `constant`: fill NaN with a fixed value from the config. (implemented)
+* `keep_nan`: do not fill; leave NaN in place. XGBoost accepts NaN. Modern
   scikit-learn (1.4+) also lets RandomForest accept NaN; older versions fail.
   (implemented)
 
@@ -137,7 +137,7 @@ the user gives it:
 
 These use several columns together:
 
-- `knn`: fill missing numeric values from the `n_neighbors` closest training
+* `knn`: fill missing numeric values from the `n_neighbors` closest training
   rows, using scaled numeric features for distance. Configure it with
   `knn` settings and `knn_sweep` in `imputer_config.json`. (implemented)
 
@@ -145,14 +145,14 @@ These use several columns together:
 
 Some columns need a rule that only makes sense for that column:
 
-- `area_util_m2`: could fill from `area_bruta_m2` with a `fill_from`
+* `area_util_m2`: could fill from `area_bruta_m2` with a `fill_from`
   strategy. (not done for now; missing values stay as NaN and the column is
   imputed like the other numeric columns)
-- `floor_number`: a missing value may mean "Rés do chão", so it can be 0.
+* `floor_number`: a missing value may mean "Rés do chão", so it can be 0.
   Implemented as the generic `constant` imputer with value `0`.
-- `number_of_floors`: missing values use the generic `constant` imputer with
+* `number_of_floors`: missing values use the generic `constant` imputer with
   value `1`.
-- Any other column with a known meaning.
+* Any other column with a known meaning.
 
 ## Folder and interface
 
@@ -223,8 +223,8 @@ per column and compare the scores of the trained model.
 
 Each strategy uses two steps:
 
-- `fit(df, column)`: learn from the training data only.
-- `transform(df)`: return the column with NaN filled.
+* `fit(df, column)`: learn from the training data only.
+* `transform(df)`: return the column with NaN filled.
 
 The fit step runs on the training data only. This stops test data from
 changing the learned values (for example the median).
@@ -252,15 +252,15 @@ columns with little extra information. `type_of_moradia` missing matches
 become the `unknown` category during cleaning; one-hot encoding gives
 `unknown` its own column.
 
-- Numeric columns with `keep_nan` get **no** marker column, because nothing is imputed.
-- Marker columns are fixed by the training data, not swept.
-- The marker is created inside the sklearn pipeline. It is fitted per
+* Numeric columns with `keep_nan` get **no** marker column, because nothing is imputed.
+* Marker columns are fixed by the training data, not swept.
+* The marker is created inside the sklearn pipeline. It is fitted per
   cross-validation fold and stored inside the saved model. The train/validation/test
   split uses the full train set for the decision, so all folds and the final
   model have the same columns.
-- The imputer reports the marker with `imputed_mask(df)` in
+* The imputer reports the marker with `imputed_mask(df)` in
   `base_imputer.py`. New imputers that fill NaN get it automatically.
-- The marker column is not scaled (it stays 0/1).
+* The marker column is not scaled (it stays 0/1).
 
 The preprocessor output looks like this:
 
@@ -286,23 +286,23 @@ ColumnTransformer (inside the saved model)
 `derived_columns` in `pipeline_config.json` lists columns that the pipeline
 builds from other columns. Each rule has a `column` name and a `formula`:
 
-```json
+```JSON
 "derived_columns": [
   {"column": "lat_lon_sum", "formula": "latitude + longitude"}
 ]
 ```
 
-- A formula uses column names, numbers and the operators `+ - * /` only.
+* A formula uses column names, numbers and the operators `+ - * /` only.
   Parentheses are allowed.
-- The input columns must exist in the CSV.
-- A formula must use feature columns only. The target column is not in `X`,
+* The input columns must exist in the CSV.
+* A formula must use feature columns only. The target column is not in `X`,
   so a formula that uses it fails with an error.
-- Each derived column must be listed in `num_cols` or `cat_cols`. A
+* Each derived column must be listed in `num_cols` or `cat_cols`. A
   numeric derived column also needs an entry in `imputer_config.json`.
-- `DerivedColumns` runs first in the preprocessor, before the column
+* `DerivedColumns` runs first in the preprocessor, before the column
   handling. It learns nothing from the data. It runs inside each
   cross-validation fold and is saved inside the `.joblib` model.
-- If the CSV has a column with the same name, add it to `drop_columns`.
+* If the CSV has a column with the same name, add it to `drop_columns`.
   The pipeline then drops the CSV copy and builds the column fresh.
 
 The preprocessor output with derived columns looks like this:
@@ -326,8 +326,8 @@ metric, `top_n_params`, and `cv_folds`.
 
 `imputer_config.json` holds the imputer settings:
 
-- `imputers`: the default strategy for each numeric column.
-- `imputer_sweep`: per column, the list of strategies to test.
+* `imputers`: the default strategy for each numeric column.
+* `imputer_sweep`: per column, the list of strategies to test.
 
 The model sweeps (Step 1) use the default `imputers`. The joint sweep
 (Step 2) tests every combination of the candidates in `imputer_sweep`:
@@ -391,11 +391,11 @@ The runner does these steps:
 
 Output files (one row per run, written at the end of each step):
 
-- In `saved_models/<dataset>/`: `<name>_best.joblib`, the best config of each model,
+* In `saved_models/<dataset>/`: `<name>_best.joblib`, the best config of each model,
   fitted on train, and `fusion_best.joblib`, the fused model with its
   groups and weights. Each model file also stores its `dataset` and
   `split_signature` so later fusion checks can confirm the source.
-- In `results/<dataset>/`: the CSV and JSON result files, for example
+* In `results/<dataset>/`: the CSV and JSON result files, for example
   `final_results.csv` (one row per model, with its best config, CV score,
   and test score), `joint_sweep_results.csv` (one row per model, parameter
   set, and imputer combination), `fusion_sweep_results.csv` (one row per
