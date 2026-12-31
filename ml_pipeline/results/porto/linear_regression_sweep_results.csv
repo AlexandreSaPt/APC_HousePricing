@@ -1,0 +1,2 @@
+nan_fill,target_transform,fit_intercept,positive,mae,rmse,rmsle,r2,mape_pct
+mean,log1p,True,False,134510.83396361355,203955.78653706415,0.3495381105117394,0.6316265269974317,28.270492650198086

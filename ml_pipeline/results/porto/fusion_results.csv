@@ -1,0 +1,2 @@
+model,groups,weights,cv_rmsle,test_mae,test_rmse,test_rmsle,test_r2,test_mape_pct
+fusion,"{""linear"": [""linear_regression"", ""ridge"", ""lasso""], ""rf"": [""rf""], ""xgb"": [""xgb""]}","{""linear"": 0.05, ""rf"": 0.75, ""xgb"": 0.2}",0.3097907555583421,129584.60981599755,231948.95918374762,0.33559387262252394,0.5303988826263023,24.736223928076146

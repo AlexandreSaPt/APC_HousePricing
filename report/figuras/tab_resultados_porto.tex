@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Modelo & RMSLE CV & MAE teste (EUR) & RMSE teste (EUR) & RMSLE teste & $R^2$ teste & MAPE teste (\%) \\
+\midrule
+Regressão linear & 0,3944 & 148 720,22 & 251 892,25 & 0,3680 & 0,446 & 28,38 \\
+Ridge & 0,4840 & 148 645,41 & 251 796,24 & 0,3683 & 0,447 & 28,44 \\
+Lasso & 0,5757 & 148 770,83 & 251 616,41 & 0,3675 & 0,447 & 28,46 \\
+Vizinhos mais próximos & 0,4039 & 171 840,59 & 279 183,79 & 0,4063 & 0,320 & 34,95 \\
+Random Forest & 0,3135 & 130 057,57 & 236 705,26 & 0,3429 & 0,511 & 24,55 \\
+XGBoost & 0,3276 & 137 183,37 & 234 369,73 & 0,3410 & 0,521 & 27,23 \\
+Junção dos modelos & 0,3098 & 129 584,61 & 231 948,96 & 0,3356 & 0,530 & 24,74 \\
+Referência (mediana) & -- & 210 934,64 & 355 964,35 & 0,5877 & -0,106 & 47,85 \\
+\bottomrule
+\end{tabular}

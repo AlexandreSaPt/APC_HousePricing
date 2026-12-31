@@ -1,0 +1,2 @@
+n_estimators,max_depth,max_features,min_samples_leaf,min_samples_split,bootstrap,criterion,n_jobs,mae,rmse,rmsle,r2,mape_pct
+450,36,0.35,1,5,False,squared_error,-1,49.01561741929499,65.03358357094051,0.10630296731773413,0.4378084454771296,7.956254635655716

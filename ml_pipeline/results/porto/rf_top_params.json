@@ -1,0 +1,12 @@
+[
+  {
+    "n_estimators": 450,
+    "max_depth": 36,
+    "max_features": 0.35,
+    "min_samples_leaf": 1,
+    "min_samples_split": 5,
+    "bootstrap": false,
+    "criterion": "squared_error",
+    "n_jobs": -1
+  }
+]

@@ -1,0 +1,2 @@
+n_estimators,learning_rate,max_depth,min_child_weight,subsample,colsample_bytree,reg_alpha,reg_lambda,mae,rmse,rmsle,r2,mape_pct
+2400,0.02,9,3,0.625,0.7,0.1,1.75,110801.18353515625,183295.10506884556,0.28653294262097156,0.7024787293370334,23.049185433009796

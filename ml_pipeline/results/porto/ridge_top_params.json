@@ -1,0 +1,9 @@
+[
+  {
+    "nan_fill": "mean",
+    "target_transform": "log1p",
+    "alpha": 0.01,
+    "fit_intercept": false,
+    "positive": false
+  }
+]
