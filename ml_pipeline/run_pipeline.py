@@ -13,8 +13,11 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ml_pipeline.data import (
-    IMPUTER_CONFIG_PATH,
+    DEFAULT_DATASET,
     PROJECT_ROOT,
+    dataset_model_config_paths,
+    dataset_paths,
+    list_datasets,
     load_config,
     load_dataset,
     load_imputer_config,
@@ -32,9 +35,6 @@ from ml_pipeline.preprocessing import build_preprocessor, columns_with_nan
 
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_DIR = BASE_DIR / "configs"
-SHARED_CONFIG_NAME = "pipeline_config.json"
-IMPUTER_CONFIG_NAME = IMPUTER_CONFIG_PATH.name
 
 
 def load_trainer_class(path):
@@ -75,12 +75,14 @@ def run_model_sweeps(
     X_val,
     y_val,
     preprocessor_factory,
+    model_config_paths,
     only_models=None,
 ):
     """Run each model sweep on the train set and score it on validation.
 
     Keep the top N parameter sets per model and write them to
     <name>_top_params.json. No test data is used here.
+    model_config_paths lists the model config files for the selected dataset.
     only_models limits the run to the given model names (None = all models).
     """
     metric = pipeline_config["selection_metric"]
@@ -88,10 +90,7 @@ def run_model_sweeps(
     results = {}
     seen_names = []
 
-    for config_path in sorted(CONFIG_DIR.glob("*_config.json")):
-        if config_path.name in (SHARED_CONFIG_NAME, IMPUTER_CONFIG_NAME):
-            continue
-
+    for config_path in model_config_paths:
         model_config = json.loads(config_path.read_text(encoding="utf-8"))
         name = model_config.get("name", config_path.stem[: -len("_config")])
         seen_names.append(name)
@@ -355,6 +354,14 @@ def parse_args():
         description="Train and sweep the house price models."
     )
     parser.add_argument(
+        "--dataset",
+        default=DEFAULT_DATASET,
+        help=(
+            "Dataset config folder name under ml_pipeline/configs/datasets. "
+            f"Defaults to {DEFAULT_DATASET}."
+        ),
+    )
+    parser.add_argument(
         "--model",
         nargs="+",
         default=None,
@@ -368,9 +375,21 @@ def parse_args():
 
 def main():
     args = parse_args()
-    pipeline_config = load_config()
+    dataset = args.dataset
+    available = list_datasets()
+    if dataset not in available:
+        options = ", ".join(available) if available else "none"
+        raise SystemExit(
+            f"Unknown dataset '{dataset}'. Available datasets: {options}."
+        )
+    pipeline_path, imputer_path = dataset_paths(dataset)
+    pipeline_config = load_config(pipeline_path)
     validate_selection_metric(pipeline_config["selection_metric"])
-    imputer_config = load_imputer_config()
+    imputer_config = load_imputer_config(imputer_path)
+    model_config_paths = dataset_model_config_paths(dataset)
+    if not model_config_paths:
+        raise ValueError(f"No model config files found for dataset '{dataset}'.")
+    print(f"Dataset: {dataset}")
     saved_models_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
     results_dir = PROJECT_ROOT / pipeline_config["results_dir"]
     saved_models_dir.mkdir(parents=True, exist_ok=True)
@@ -402,6 +421,7 @@ def main():
         X_val,
         y_val,
         preprocessor_factory,
+        model_config_paths=model_config_paths,
         only_models=args.model,
     )
     best_per_model = run_joint_sweep(

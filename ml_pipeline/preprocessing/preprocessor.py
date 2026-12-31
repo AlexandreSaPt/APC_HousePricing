@@ -167,9 +167,14 @@ def build_preprocessor(
     for col in bin_cols:
         transformers.append((col, ColumnImputer(col, binary_imputer), [col]))
 
-    transformers.append(
-        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols)
-    )
+    if cat_cols:
+        transformers.append(
+            (
+                "cat",
+                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+                cat_cols,
+            )
+        )
     column_transformer = ColumnTransformer(transformers)
 
     steps = []

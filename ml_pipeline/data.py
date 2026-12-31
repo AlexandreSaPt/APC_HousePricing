@@ -8,8 +8,51 @@ from ml_pipeline.cleaning import apply_cleaning, load_raw_dataframe
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
-CONFIG_PATH = BASE_DIR / "configs" / "pipeline_config.json"
-IMPUTER_CONFIG_PATH = BASE_DIR / "configs" / "imputer_config.json"
+CONFIGS_DIR = BASE_DIR / "configs"
+DATASETS_DIR = CONFIGS_DIR / "datasets"
+MODELS_DIR = CONFIGS_DIR / "models"
+DEFAULT_DATASET = "porto"
+CONFIG_PATH = DATASETS_DIR / DEFAULT_DATASET / "pipeline_config.json"
+IMPUTER_CONFIG_PATH = DATASETS_DIR / DEFAULT_DATASET / "imputer_config.json"
+
+
+def list_datasets():
+    """Return the dataset names that have a config folder."""
+    if not DATASETS_DIR.is_dir():
+        return []
+    return sorted(
+        folder.name
+        for folder in DATASETS_DIR.iterdir()
+        if (folder / "pipeline_config.json").is_file()
+        and (folder / "imputer_config.json").is_file()
+    )
+
+
+def dataset_paths(dataset=DEFAULT_DATASET):
+    """Return the pipeline and imputer config paths for one dataset."""
+    folder = DATASETS_DIR / dataset
+    pipeline_path = folder / "pipeline_config.json"
+    imputer_path = folder / "imputer_config.json"
+    if not pipeline_path.is_file() or not imputer_path.is_file():
+        available = list_datasets()
+        options = ", ".join(available) if available else "none"
+        raise ValueError(
+            f"Unknown dataset '{dataset}'. Available datasets: {options}."
+        )
+    return pipeline_path, imputer_path
+
+
+def dataset_model_config_paths(dataset=DEFAULT_DATASET):
+    """Return shared model configs with any dataset override of the same name."""
+    configs = {}
+    if MODELS_DIR.is_dir():
+        for path in sorted(MODELS_DIR.glob("*_config.json")):
+            configs[path.name] = path
+    overrides_dir = DATASETS_DIR / dataset / "models"
+    if overrides_dir.is_dir():
+        for path in sorted(overrides_dir.glob("*_config.json")):
+            configs[path.name] = path
+    return [configs[name] for name in sorted(configs)]
 
 
 def load_config(path=CONFIG_PATH):

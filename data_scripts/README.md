@@ -25,11 +25,19 @@ it on a map. Run the commands below from the folder shown in each section.
    `python plot_map.py ../../data/idealista_geocoded.csv --output porto_district_map.html`.
    This reads the geocoded CSV and writes an HTML map in this folder.
 5. **Clean and model.** From the project root, run
-   `python -m ml_pipeline.run_pipeline`. The pipeline reads
-   `data/idealista_w_all_features.csv`, merges the existing coordinates from
-   `data/idealista_geocoded.csv`, applies the cleaning rules from
-   `ml_pipeline/configs/pipeline_config.json`, and saves the cleaned data to
-   `data/dataset_trabalhado.csv`.
+   `python -m ml_pipeline.run_pipeline` (or `--dataset porto`). The Porto
+   pipeline reads `data/idealista_w_all_features.csv`, merges the existing
+   coordinates from `data/idealista_geocoded.csv`, applies the cleaning rules
+   from `ml_pipeline/configs/datasets/porto/pipeline_config.json`, and saves
+   the cleaned data to `data/dataset_trabalhado.csv`.
+
+   The Madrid dataset uses the treated file
+   `data/idealista_madrid_tratado.csv` (prepared by
+   `notebooks/Madrid_Rental_DataTreatment_2.ipynb` from
+   `data/idealista_madrid_original.csv`). Run it with
+   `python -m ml_pipeline.run_pipeline --dataset madrid`. Its config is in
+   `ml_pipeline/configs/datasets/madrid/`, and its outputs stay in the
+   Madrid folders.
 
 The notebooks folder is not part of this workflow. The notebook export cells
 are retired.

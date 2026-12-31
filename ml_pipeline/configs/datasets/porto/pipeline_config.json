@@ -3,7 +3,12 @@
   "merge": {
     "path": "data/idealista_geocoded.csv",
     "on": "id",
-    "columns": ["latitude", "longitude", "matched_address", "geocode_status"]
+    "columns": [
+      "latitude",
+      "longitude",
+      "matched_address",
+      "geocode_status"
+    ]
   },
   "cleaned_data_path": "data/dataset_trabalhado.csv",
   "target": "price_eur",
@@ -22,11 +27,24 @@
     "geocode_status"
   ],
   "cleaning": {
-    "id": {"column": "id", "unique": true, "drop_missing": true},
+    "id": {
+      "column": "id",
+      "unique": true,
+      "drop_missing": true
+    },
     "allowed_values": [
-      {"column": "operation", "values": ["comprar", "sale"]}
+      {
+        "column": "operation",
+        "values": [
+          "comprar",
+          "sale"
+        ]
+      }
     ],
-    "target_numeric": {"min": 0, "exclusive_min": true},
+    "target_numeric": {
+      "min": 0,
+      "exclusive_min": true
+    },
     "numeric_columns": {
       "area_bruta_m2": {
         "nan": true,
@@ -87,7 +105,7 @@
       "longitude": {
         "nan": true,
         "min": -8.82,
-        "max": -7.90,
+        "max": -7.9,
         "invalid": "nan",
         "out_of_range": "nan"
       },
@@ -100,7 +118,10 @@
         "out_of_range": "drop"
       }
     },
-    "drop_if_all_zero": ["area_bruta_m2", "area_util_m2"],
+    "drop_if_all_zero": [
+      "area_bruta_m2",
+      "area_util_m2"
+    ],
     "value_maps": {
       "energy_class": {
         "map": {
@@ -128,7 +149,11 @@
       }
     },
     "binary_columns": {
-      "prefixes": ["has_", "is_", "orientacao_"],
+      "prefixes": [
+        "has_",
+        "is_",
+        "orientacao_"
+      ],
       "invalid": "drop"
     },
     "max_values": {
@@ -144,8 +169,14 @@
       "max": 15000
     },
     "to_nan": [
-      {"column": "construction_year", "min": 1900},
-      {"column": "lote_size_m2", "less_than_column": "area_bruta_m2"}
+      {
+        "column": "construction_year",
+        "min": 1900
+      },
+      {
+        "column": "lote_size_m2",
+        "less_than_column": "area_bruta_m2"
+      }
     ],
     "drop_exact_duplicates": true,
     "median_price_for_feature_duplicates": true
@@ -156,10 +187,10 @@
   "cv_folds": 3,
   "top_n_params": 2,
   "random_state": 42,
-  "split_file": "ml_pipeline/splits/split.json",
+  "split_file": "ml_pipeline/splits/porto.json",
   "selection_metric": "rmsle",
-  "saved_models_dir": "ml_pipeline/saved_models",
-  "results_dir": "ml_pipeline/results",
+  "saved_models_dir": "ml_pipeline/saved_models/porto",
+  "results_dir": "ml_pipeline/results/porto",
   "num_cols": [
     "area_bruta_m2",
     "area_util_m2",
@@ -174,15 +205,28 @@
     "lat_lon_sum",
     "energy_class"
   ],
-  "cat_cols": ["type_of_moradia"],
+  "cat_cols": [
+    "type_of_moradia"
+  ],
   "derived_columns": [
-    {"column": "lat_lon_sum", "formula": "latitude + longitude"}
+    {
+      "column": "lat_lon_sum",
+      "formula": "latitude + longitude"
+    }
   ],
   "fusion": {
     "groups": {
-      "linear": ["linear_regression", "ridge", "lasso"],
-      "rf": ["rf"],
-      "xgb": ["xgb"]
+      "linear": [
+        "linear_regression",
+        "ridge",
+        "lasso"
+      ],
+      "rf": [
+        "rf"
+      ],
+      "xgb": [
+        "xgb"
+      ]
     },
     "weight_step": 0.05
   }

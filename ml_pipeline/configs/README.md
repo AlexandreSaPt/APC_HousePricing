@@ -1,25 +1,49 @@
 # Config files
 
-This folder holds the JSON settings for the pipeline.
-
-- `pipeline_config.json` holds the data, split, and output settings.
-- `imputer_config.json` holds the imputer settings.
-- Every other `*_config.json` file holds one model: its class and its parameter grid.
-
-`pipeline_config.json` and `imputer_config.json` are read by `load_config()` and `load_imputer_config()` in `ml_pipeline/data.py`.
+This folder holds the JSON settings for the pipeline. Each dataset has its
+own folder, and both datasets share the model configs.
 
 ```text
-pipeline_config.json ──► data load and split, feature columns, selection metric,
-                         top_n_params, cv_folds, saved_models_dir, results_dir
-imputer_config.json ──► default imputer per column, imputer sweep
-rf_config.json ───────► RandomForest model sweep
-xgb_config.json ──────► XGBoost model sweep
+configs/
+├── models/                      # shared model configs
+│   ├── lasso_config.json
+│   ├── linear_regression_config.json
+│   ├── nearest_neighbours_config.json
+│   ├── rf_config.json
+│   ├── ridge_config.json
+│   └── xgb_config.json
+└── datasets/
+    ├── porto/
+    │   ├── pipeline_config.json
+    │   └── imputer_config.json
+    └── madrid/
+        ├── pipeline_config.json
+        ├── imputer_config.json
+        └── models/              # optional overrides for this dataset
 ```
 
-The model sweep reads every `*_config.json` file in this folder, except
-`pipeline_config.json` and `imputer_config.json`.
+- `configs/datasets/<name>/pipeline_config.json` holds the data, split,
+  feature, and output settings for one dataset.
+- `configs/datasets/<name>/imputer_config.json` holds the imputer settings for
+  that dataset.
+- `configs/models/*_config.json` holds one model each: its class and parameter
+  grid. Both datasets use these files.
+- Optional `configs/datasets/<name>/models/<file>_config.json` replaces the
+  shared file with the same name for that dataset. Extra files add a model only
+  to that dataset.
 
-## `pipeline_config.json`
+Select the dataset with `--dataset` (default `porto`):
+
+```text
+python -m ml_pipeline.run_pipeline --dataset porto
+python -m ml_pipeline.run_pipeline --dataset madrid
+```
+
+An unknown dataset name stops the run with an error that lists the available
+datasets. The paths in each dataset config (`split_file`, `saved_models_dir`,
+`results_dir`, `cleaned_data_path`) keep the two datasets separate.
+
+## Dataset `pipeline_config.json`
 
 ### Data
 
@@ -90,8 +114,8 @@ Rows are split three ways: train, validation, and test.
 | --- | --- |
 | `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `rmsle`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. Default: `rmsle`. `rmsle` is the RMSE between the log of the true prices and the log of the predictions; predictions below 0 are set to 0 before the log. An unknown value stops the run with an error. |
 | `top_n_params` | How many best parameter sets per model, from the validation sweep, go to the joint search. |
-| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. |
-| `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. |
+| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. Each dataset uses its own folder. |
+| `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. Each dataset uses its own folder. |
 
 ### Fusion
 
@@ -121,6 +145,8 @@ inside each fold.
 
 A numeric imputer that fills NaN adds a 0/1 marker column `<col>_imputed` only when the training data has at least one NaN in that column. This applies to normal and `knn` imputers. `keep_nan` adds no marker. A column with no NaN in train gets no marker column.
 
+The Madrid treated file has no NaN and is already one-hot encoded. Its config puts all 354 features in `num_cols`, leaves `cat_cols` empty, and lists `median` for every feature. Its `imputer_sweep` and `knn_sweep` are empty, so the joint sweep has one imputer combo. No `_imputed` columns are created for Madrid.
+
 | Parameter | Meaning |
 | --- | --- |
 | `imputers` | Default imputer for each numeric column. Each `num_cols` column needs an entry. The model sweeps use these defaults. Columns outside `imputer_sweep` keep them in the joint sweep too. |
@@ -133,7 +159,7 @@ A numeric imputer that fills NaN adds a 0/1 marker column `<col>_imputed` only w
 `unknown` category, and one-hot encoding gives that category its own column.
 The category shows that the type is unknown without guessing a house type.
 
-## Model config files (`*_config.json`)
+## Model config files (`configs/models/*_config.json`)
 
 Each `*_config.json` model file has these keys:
 

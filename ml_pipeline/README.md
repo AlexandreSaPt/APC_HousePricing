@@ -1,19 +1,27 @@
 # ml_pipeline
 
-Training and sweep pipeline for the house price models.
+Training and sweep pipeline for the house price models. It runs one dataset
+at a time: `porto` (sale prices) or `madrid` (monthly rent). Each dataset has
+its own config, split, results, and saved models.
 
-Run all models and sweeps from the project root:
+Run all models and sweeps for a dataset from the project root:
 
 ```text
-python -m ml_pipeline.run_pipeline
+python -m ml_pipeline.run_pipeline --dataset porto
+python -m ml_pipeline.run_pipeline --dataset madrid
 ```
+
+`--dataset` defaults to `porto`, so `python -m ml_pipeline.run_pipeline` runs
+Porto. Each dataset config is in `ml_pipeline/configs/datasets/<dataset>/`.
+The model configs are shared in `ml_pipeline/configs/models/`, with optional
+dataset overrides in `ml_pipeline/configs/datasets/<dataset>/models/`.
 
 To run only one model, or a list of models, add `--model` with the model
 name (the config file name without `_config.json`):
 
 ```text
-python -m ml_pipeline.run_pipeline --model xgb
-python -m ml_pipeline.run_pipeline --model xgb rf
+python -m ml_pipeline.run_pipeline --dataset porto --model xgb
+python -m ml_pipeline.run_pipeline --dataset madrid --model xgb rf
 ```
 
 All other steps run the same way: model sweeps, top params, joint sweep,
@@ -27,49 +35,52 @@ Selection uses `selection_metric` from `pipeline_config.json` (default
 `mape_pct`. Lower is better except for `r2`. An unknown value stops the run
 with an error. All supported metrics are still written in the result files.
 
-For a quick test of the pipeline, set `sample_rows` in
+For a quick test of the pipeline, set `sample_rows` in the selected dataset's
 `pipeline_config.json` to a small number (for example 1000). The loader then
 uses a random subset of that size. Set it to `null` to use the full dataset.
 
-The train/validation/test split is saved on the first run and reused on later
-runs when the config and data are unchanged. This keeps the test set fixed.
+The train/validation/test split is saved in the dataset's `split_file` on the
+first run and reused on later runs when the config and data are unchanged.
+This keeps the test set fixed. Porto and Madrid have separate split files.
 
 `configs/README.md` explains each parameter in the config files.
 
 ## Pipeline at a glance
 
 ```text
-Parser CSV (data/idealista_w_all_features.csv)
-  + coordinate merge (data/idealista_geocoded.csv) from pipeline_config.json
-  │  cleaning: id/allowed_values/target checks, numeric validation,
-  │  value maps, binary flags, max_values/price_per_area, to_nan, duplicates
-  │  price_limit, drop rows with no target
-  │  → save cleaned data (data/dataset_trabalhado.csv) before sampling
+Dataset config (ml_pipeline/configs/datasets/<dataset>/pipeline_config.json)
+  │  data_path + optional merge; cleaning; price_limit; drop rows with no target
+  │  → save cleaned data (cleaned_data_path) before sampling
   │  sample_rows
   ▼
-Split rows: train / validation / test
+Split rows: train / validation / test (dataset split_file)
   │  each fit adds derived_columns inside its own pipeline
-    │  ├─ train + validation ──► Step 1: model sweeps (every *_config.json except pipeline_config.json and imputer_config.json)
-  │                           → results/<name>_sweep_results.csv
-  │                           → results/<name>_top_params.json
+    │  ├─ train + validation ──► Step 1: model sweeps (models/*.json + overrides)
+  │                           → results/<dataset>/<name>_sweep_results.csv
+  │                           → results/<dataset>/<name>_top_params.json
   │
   ├─ train only, K-fold ──► Step 2: joint sweep
   │                           top params × every imputer combo (full grid)
-  │                           → results/joint_sweep_results.csv
+  │                           → results/<dataset>/joint_sweep_results.csv
   │
   ├─ train to fit, test ──► Step 3: final report (best config per model)
-  │                           → saved_models/<name>_best.joblib
-  │                           → results/final_results.csv
+  │                           → saved_models/<dataset>/<name>_best.joblib
+  │                           → results/<dataset>/final_results.csv
   │
   └─ saved models, train K-fold ──► Step 4: fusion (weighted average groups)
-                              → saved_models/fusion_best.joblib
-                              → results/fusion_sweep_results.csv
-                              → results/fusion_results.csv
+                              → saved_models/<dataset>/fusion_best.joblib
+                              → results/<dataset>/fusion_sweep_results.csv
+                              → results/<dataset>/fusion_results.csv
 ```
 
 The test set is used only in Step 3 and Step 4, once each, for the final
-scores. No choice uses it: model sweeps use the validation set, and the joint
-sweep and fusion weights use K-fold CV on the train set.
+scores of that dataset. No choice uses it: model sweeps use the validation
+set, and the joint sweep and fusion weights use K-fold CV on the train set.
+
+Porto reads the parser CSV and merges coordinates. Madrid reads
+`data/idealista_madrid_tratado.csv`: all 354 features are numeric, there is no
+NaN, and `price` is the monthly rent. Do not compare Porto scores (sale price)
+with Madrid scores (monthly rent).
 
 ## Imputation strategies
 
@@ -143,17 +154,28 @@ ml_pipeline/
 │   ├── ridge_model.py
 │   └── xgb_model.py
 ├── configs/
-│   ├── imputer_config.json      # default imputer per column, sweep, and KNN presets
-│   ├── lasso_config.json
-│   ├── linear_regression_config.json
-│   ├── nearest_neighbours_config.json
-│   ├── pipeline_config.json     # data, split, selection metric, fusion, and output settings
-│   ├── rf_config.json
-│   ├── ridge_config.json
-│   ├── xgb_config.json
+│   ├── models/                  # shared model configs
+│   │   ├── lasso_config.json
+│   │   ├── linear_regression_config.json
+│   │   ├── nearest_neighbours_config.json
+│   │   ├── rf_config.json
+│   │   ├── ridge_config.json
+│   │   └── xgb_config.json
+│   ├── datasets/
+│   │   ├── porto/
+│   │   │   ├── pipeline_config.json
+│   │   │   └── imputer_config.json
+│   │   └── madrid/
+│   │       ├── pipeline_config.json
+│   │       └── imputer_config.json
 │   └── README.md                # explains each config parameter
-├── saved_models/                # generated model files (.joblib)
-├── results/                     # generated result files (.csv and .json)
+├── splits/                      # one split file per dataset
+├── saved_models/                # generated model files per dataset
+│   ├── porto/
+│   └── madrid/
+├── results/                     # generated result files per dataset
+│   ├── porto/
+│   ├── madrid/
 │   └── README.md                # explains each result file
 ├── analysis/
 │   ├── missing_values.ipynb     # NaN cells: tables and pie charts (overall and per column)
@@ -266,11 +288,11 @@ Pipeline (inside the saved model)
 
 ## Imputer sweep
 
-`pipeline_config.json` holds the data and split settings (`data_path`,
-`target`, `price_limit`, `drop_columns`, `sample_rows`, `test_size`,
-`validation_size`, `random_state`), the feature columns (`num_cols`,
-`cat_cols`), the derived column rules (`derived_columns`), the metric,
-`top_n_params`, and `cv_folds`.
+The selected dataset's `pipeline_config.json` holds the data and split
+settings (`data_path`, `target`, `price_limit`, `drop_columns`, `sample_rows`,
+`test_size`, `validation_size`, `random_state`), the feature columns
+(`num_cols`, `cat_cols`), the derived column rules (`derived_columns`), the
+metric, `top_n_params`, and `cv_folds`.
 
 `imputer_config.json` holds the imputer settings:
 
@@ -282,8 +304,9 @@ The model sweeps (Step 1) use the default `imputers`. The joint sweep
 the full grid over the swept columns. Columns outside `imputer_sweep` keep
 their default from `imputers`. It then adds the KNN presets from `knn_sweep`
 (`k = 7` and `k = 9`), which override the selected columns in `knn_sweep.columns`.
-The current config has 256 simple combinations plus 2 KNN presets, for 258
-combinations in total.
+The Porto config has 256 simple combinations plus 2 KNN presets, for 258
+combinations in total. The Madrid config has no NaN, so its `imputer_sweep`
+and `knn_sweep` are empty and it has one imputer combo (all `median`).
 
 The joint sweep prints a warning if a column in `imputer_sweep` has no NaN in
 the training set. All candidates give the same result for such a column, so
@@ -292,9 +315,10 @@ it is better to remove it from `imputer_sweep`.
 ## Second step: combine imputers and model parameters
 
 The model sweeps use the configured default imputers (`median` for most
-columns, `constant` for `floor_number` and `number_of_floors`). The joint
-sweep then picks the imputer combination and the parameters for each model
-together.
+columns, `constant` for `floor_number` and `number_of_floors` in Porto). The
+joint sweep then picks the imputer combination and the parameters for each
+model together. Madrid has one imputer combo, so its joint sweep only picks
+the parameters.
 
 The runner does these steps:
 
@@ -316,7 +340,7 @@ The runner does these steps:
    4                 mean           mean
    ```
 
-   The number of combos is the product of the candidate counts. The current
+   The number of combos is the product of the candidate counts. The Porto
    config sweeps 8 numeric columns with 2 candidates each, so it has
    `2^8 = 256` combos. Binary flags are not swept. With 3 columns and 5
    candidates each, it is 125 combos.
@@ -351,9 +375,9 @@ Output files (one row per run, written at the end of each step):
 
 The cost grows as `models × top N × imputer combos × K folds`. The number of
 imputer combos is the product of the candidate counts in `imputer_sweep`.
-With the current sweep (N = 2, K = 3, 8 numeric columns with 2 candidates:
+With the Porto sweep (N = 2, K = 3, 8 numeric columns with 2 candidates:
 256 combos), the grid is much larger. Add candidates only when you accept the
-extra runtime.
+extra runtime. Madrid has one imputer combo, so its grid is much smaller.
 
 ## Known limitation (fixed for selection)
 
@@ -375,11 +399,15 @@ and are not swept; their missing values stay NaN in the cleaned data, and the
 pipeline fills them without `_imputed` markers. `type_of_moradia` missing matches are
 mapped to the `unknown` category during cleaning. `mode` and other
 column-specific imputers are not written yet. Cleaning lives in
-`ml_pipeline/cleaning/clean.py` and is configured in `pipeline_config.json`;
-the pipeline reads the parser output (`data/idealista_w_all_features.csv`) and
-merges the existing coordinates from `data/idealista_geocoded.csv` by id. The
-cleaned, merged data is saved to `data/dataset_trabalhado.csv` before sampling
-and the split. The notebook folder is not used by the workflow and the notebook
+`ml_pipeline/cleaning/clean.py` and is configured in each dataset's
+`pipeline_config.json`. The Porto config reads the parser output
+(`data/idealista_w_all_features.csv`), merges the existing coordinates from
+`data/idealista_geocoded.csv` by id, and saves the cleaned data to
+`data/dataset_trabalhado.csv`. The Madrid config reads
+`data/idealista_madrid_tratado.csv` and saves the cleaned data to
+`data/dataset_trabalhado_madrid.csv`. Both save the data before sampling and
+the split. Each dataset has its own config, split, results, and saved models,
+selected with `--dataset`. The notebook folder is not used by the workflow and the notebook
 export cells are retired. The second selection step (joint model + imputer
 search with cross-validation) is implemented in `run_pipeline.py`. The
 imputed-value indicator is implemented too: a numeric column with an imputer
