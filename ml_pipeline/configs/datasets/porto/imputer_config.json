@@ -31,10 +31,8 @@
     ]
   },
   "imputer_sweep": {
-    "number_of_floors": [{"name": "constant", "value": 1}, "median"],
     "lote_size_m2": ["median", "mean"],
     "construction_year": ["median", "mean"],
-    "floor_number": [{"name": "constant", "value": 0}, "median"],
     "area_util_m2": ["median", "mean"],
     "energy_class": ["median", "mean"],
     "latitude": ["median", "mean"],
@@ -45,15 +43,12 @@
       "area_util_m2",
       "lote_size_m2",
       "construction_year",
-      "floor_number",
-      "number_of_floors",
       "latitude",
       "longitude",
       "energy_class"
     ],
     "candidates": [
-      {"n_neighbors": 7},
-      {"n_neighbors": 9}
+      {"n_neighbors": 7}
     ]
   }
 }
