@@ -361,10 +361,10 @@ The runner does these steps:
 
 Output files (one row per run, written at the end of each step):
 
-- In `saved_models/`: `<name>_best.joblib`, the best config of each model,
+- In `saved_models/<dataset>/`: `<name>_best.joblib`, the best config of each model,
   fitted on train, and `fusion_best.joblib`, the fused model with its
   groups and weights.
-- In `results/`: the CSV and JSON result files, for example
+- In `results/<dataset>/`: the CSV and JSON result files, for example
   `final_results.csv` (one row per model, with its best config, CV score,
   and test score), `joint_sweep_results.csv` (one row per model, parameter
   set, and imputer combination), `fusion_sweep_results.csv` (one row per

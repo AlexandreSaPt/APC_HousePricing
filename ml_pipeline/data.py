@@ -141,7 +141,7 @@ def split_signature(config):
 
 
 def _split_path(config):
-    rel = config.get("split_file", "ml_pipeline/splits/split.json")
+    rel = config["split_file"]
     return PROJECT_ROOT / rel
 
 
