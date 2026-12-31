@@ -1,2 +1,2 @@
 model,groups,weights,cv_rmsle,test_mae,test_rmse,test_rmsle,test_r2,test_mape_pct
-fusion,"{""linear"": [""linear_regression"", ""ridge"", ""lasso""], ""rf"": [""rf""], ""xgb"": [""xgb""]}","{""linear"": 0.05, ""rf"": 0.65, ""xgb"": 0.3}",0.2593677836675651,94256.29544782893,218569.3294559056,0.2453106780818173,0.7252295745516093,17.342135560630556
+fusion,"{""linear"": [""linear_regression"", ""ridge"", ""lasso""], ""rf"": [""rf""], ""xgb"": [""xgb""]}","{""linear"": 0.0, ""rf"": 0.65, ""xgb"": 0.35}",0.25766085764427127,85230.41307424412,197623.66738767744,0.23337788079630306,0.7753691216840208,15.878119332609982
