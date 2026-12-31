@@ -150,14 +150,14 @@
     "drop_exact_duplicates": true,
     "median_price_for_feature_duplicates": true
   },
-  "sample_rows": null,
+  "sample_rows": 1000,
   "test_size": 0.2,
   "validation_size": 0.2,
   "cv_folds": 3,
   "top_n_params": 2,
   "random_state": 42,
   "split_file": "ml_pipeline/splits/split.json",
-  "selection_metric": "mae",
+  "selection_metric": "rmsle",
   "saved_models_dir": "ml_pipeline/saved_models",
   "results_dir": "ml_pipeline/results",
   "num_cols": [
@@ -177,5 +177,13 @@
   "cat_cols": ["type_of_moradia"],
   "derived_columns": [
     {"column": "lat_lon_sum", "formula": "latitude + longitude"}
-  ]
+  ],
+  "fusion": {
+    "groups": {
+      "linear": ["linear_regression", "ridge", "lasso"],
+      "rf": ["rf"],
+      "xgb": ["xgb"]
+    },
+    "weight_step": 0.05
+  }
 }

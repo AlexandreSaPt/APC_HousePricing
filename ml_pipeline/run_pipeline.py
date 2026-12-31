@@ -20,7 +20,14 @@ from ml_pipeline.data import (
     load_imputer_config,
     load_or_create_split,
 )
-from ml_pipeline.metrics import evaluate_predictions
+from ml_pipeline.fusion import run_fusion
+from ml_pipeline.metrics import (
+    LOWER_IS_BETTER,
+    METRIC_KEYS,
+    evaluate_predictions,
+    is_better,
+    validate_selection_metric,
+)
 from ml_pipeline.preprocessing import build_preprocessor
 
 
@@ -28,8 +35,6 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = BASE_DIR / "configs"
 SHARED_CONFIG_NAME = "pipeline_config.json"
 IMPUTER_CONFIG_NAME = IMPUTER_CONFIG_PATH.name
-METRIC_KEYS = ("mae", "rmse", "r2", "mape_pct")
-LOWER_IS_BETTER = ("mae", "rmse", "mape_pct")
 
 
 def load_trainer_class(path):
@@ -44,19 +49,11 @@ def expand_sweep(params, sweep):
         yield {**params, **dict(zip(keys, values))}
 
 
-def is_better(score, best_score, metric):
-    if best_score is None:
-        return True
-    if metric in LOWER_IS_BETTER:
-        return score < best_score
-    return score > best_score
-
-
 def make_preprocessor_factory(
-    columns, pipeline_config, imputers, binary_imputer=None
+    columns, pipeline_config, imputers, binary_imputer=None, knn_options=None
 ):
     return lambda: build_preprocessor(
-        columns, pipeline_config, imputers, binary_imputer
+        columns, pipeline_config, imputers, binary_imputer, knn_options
     )
 
 
@@ -140,21 +137,36 @@ def run_model_sweeps(
 
 
 def build_imputer_grid(imputer_config, imputers):
-    """Return every imputer combination from imputer_sweep.
+    """Return every imputer combination from the simple grid and KNN presets.
 
-    Each combo is the full mapping of numeric column to imputer name.
+    Each combo is the full mapping of numeric column to imputer spec.
     Columns outside imputer_sweep keep their default from imputers.
-    An empty sweep gives one combo with the defaults only.
+    An empty sweep gives one combo with the defaults only, followed by any
+    KNN presets in knn_sweep.
     """
     sweep = imputer_config.get("imputer_sweep", {})
     columns = list(sweep)
     if not columns:
-        return [dict(imputers)]
+        combos = [dict(imputers)]
+    else:
+        combos = [
+            {**imputers, **dict(zip(columns, values))}
+            for values in itertools.product(
+                *(sweep[column] for column in columns)
+            )
+        ]
 
-    return [
-        {**imputers, **dict(zip(columns, values))}
-        for values in itertools.product(*(sweep[column] for column in columns))
-    ]
+    knn_sweep = imputer_config.get("knn_sweep") or {}
+    knn_columns = list(knn_sweep.get("columns", []))
+    for candidate in knn_sweep.get("candidates", []):
+        combo = dict(imputers)
+        for column in knn_columns:
+            spec = {"name": "knn", "n_neighbors": candidate["n_neighbors"]}
+            if "weights" in candidate:
+                spec["weights"] = candidate["weights"]
+            combo[column] = spec
+        combos.append(combo)
+    return combos
 
 
 def warn_sweep_without_nan(X_train, imputer_config):
@@ -202,6 +214,7 @@ def run_joint_sweep(
     folds = pipeline_config.get("cv_folds", 5)
     random_state = pipeline_config.get("random_state", 42)
     binary_imputer = imputer_config.get("binary_imputer")
+    knn_options = imputer_config.get("knn")
     warn_sweep_without_nan(X_train, imputer_config)
     combos = build_imputer_grid(imputer_config, imputers)
 
@@ -233,6 +246,7 @@ def run_joint_sweep(
                     pipeline_config,
                     trial_imputers,
                     binary_imputer,
+                    knn_options,
                 )
                 trainer = trainer_cls(
                     name=name, params=params, preprocessor_factory=factory
@@ -269,6 +283,7 @@ def run_joint_sweep(
                         "trainer_cls": trainer_cls,
                         "imputers": trial_imputers,
                         "binary_imputer": binary_imputer,
+                        "knn_options": knn_options,
                     }
 
     pd.DataFrame(rows).to_csv(results_dir / "joint_sweep_results.csv", index=False)
@@ -295,6 +310,7 @@ def run_final(
             pipeline_config,
             best["imputers"],
             best.get("binary_imputer"),
+            best.get("knn_options"),
         )
         trainer = best["trainer_cls"](
             name=name, params=best["params"], preprocessor_factory=factory
@@ -339,6 +355,7 @@ def parse_args():
 def main():
     args = parse_args()
     pipeline_config = load_config()
+    validate_selection_metric(pipeline_config["selection_metric"])
     imputer_config = load_imputer_config()
     saved_models_dir = PROJECT_ROOT / pipeline_config["saved_models_dir"]
     results_dir = PROJECT_ROOT / pipeline_config["results_dir"]
@@ -352,8 +369,9 @@ def main():
 
     imputers = dict(imputer_config["imputers"])
     binary_imputer = imputer_config.get("binary_imputer")
+    knn_options = imputer_config.get("knn")
     preprocessor_factory = make_preprocessor_factory(
-        X_train.columns, pipeline_config, imputers, binary_imputer
+        X_train.columns, pipeline_config, imputers, binary_imputer, knn_options
     )
 
     model_results = run_model_sweeps(
@@ -380,6 +398,15 @@ def main():
         results_dir,
         saved_models_dir,
         best_per_model,
+        X_train,
+        y_train,
+        X_test,
+        y_test,
+    )
+    run_fusion(
+        pipeline_config,
+        saved_models_dir,
+        results_dir,
         X_train,
         y_train,
         X_test,
