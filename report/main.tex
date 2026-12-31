@@ -2,6 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[portuguese]{babel}
+\usepackage{graphicx}
 \usepackage[margin=1.7cm,top=1.9cm,bottom=1.9cm]{geometry}
 \setlength{\columnsep}{0.55cm}
 
@@ -9,7 +10,6 @@
 \renewcommand{\familydefault}{\sfdefault}
 
 \usepackage{amsmath}
-\usepackage{graphicx}
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{microtype}
@@ -19,10 +19,9 @@
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage{hyperref}
-\hypersetup{hidelinks}
-
 \usepackage{placeins}
-
+\usepackage{caption}
+\hypersetup{hidelinks}
 
 % Títulos compactos sem buracos
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
@@ -34,7 +33,7 @@
 % Cabeçalhos discretos
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small ERF -- Design de LNA a 2 GHz}
+\fancyhead[L]{\small Estimador do preço de imóveis no distrito do Porto}
 \fancyhead[R]{\small FEUP}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -53,11 +52,11 @@
     \thispagestyle{empty}
     \centering
     \vfill
-    {\Huge \textbf{Design de amplificador para radiofrequências}}\par\vspace{1.2cm}
-    {\Large David Gonçalves Barbosa e José David Costa}\par\vspace{0.25cm}
-    \textbf{up202105975 e up202306649}\par\vspace{0.8cm}
+    {\Huge \textbf{Estimador do preço de imóveis no distrito do Porto}}\par\vspace{1.2cm}
+    {\Large Alexandre da Silva e Sá, David Gonçalves Barbosa e José David Costa}\par\vspace{0.25cm}
+    \textbf{up202307418, up202105975 e up202306649}\par\vspace{0.8cm}
     \textbf{Versão Final}\par\vspace{0.6cm}
-    \textit{Relatório realizado no âmbito da Unidade Curricular Eletrónica de Rádio-Frequência}\par\vspace{0.6cm}
+    \textit{Relatório realizado no âmbito da Unidade Curricular Aprendizagem Computacional}\par\vspace{0.6cm}
     \textbf{Mestrado em Engenharia Eletrotécnica e de Computadores}\par\vspace{1.0cm}
     \vfill
     \textbf{\large Faculdade de Engenharia da Universidade do Porto}\par\vspace{0.25cm}
@@ -67,8 +66,8 @@
 \twocolumn[%
   \begin{minipage}{\textwidth}
     \centering
-    {\LARGE\bfseries Design de amplificador para radiofrequências}\par\vspace{0.3em}
-    {\normalsize David Gonçalves Barbosa (up202105975) \quad|\quad José David Costa (up202306649) -- FEUP}\par\vspace{0.7em}
+    {\LARGE\bfseries Estimador do preço de imóveis no distrito do Porto}\par\vspace{0.3em}
+    {\normalsize Alexandre da Silva e Sá (up202307418) \quad|\quad David Gonçalves Barbosa (up202105975) \quad|\quad José David Costa (up202306649) -- FEUP}\par\vspace{0.7em}
     \begin{minipage}{0.95\textwidth}
       \small
       \textbf{Resumo.} 
@@ -103,12 +102,19 @@
 
 \input{tex/resultados_conclucoes.tex}
 
-\begin{thebibliography}{9}
-\bibitem{pozar1998}
-D. M. Pozar, \textit{Microwave Engineering}, 2.ª ed. New York: John Wiley \& Sons, 1998.
+\nocite{*}
 
-\bibitem{pozar2001}
-D. M. Pozar, \textit{Microwave and RF Wireless Systems}. New York: John Wiley \& Sons, 2001.
-\end{thebibliography}
+
+\bibliographystyle{IEEEtran}
+\bibliography{
+  citacoes/aladwan2019hedonic,
+  citacoes/breiman2001random,
+  citacoes/chen2016xgboost,
+  citacoes/rosen1974hedonic,
+  citacoes/wolpert1992stacked,
+  citacoes/afonso2019housing
+}
+
+\input{tex/credit_autores.tex}
 
 \end{document}

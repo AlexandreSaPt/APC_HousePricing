@@ -1,12 +1,12 @@
 [
   {
     "p": 2,
-    "n_neighbors": 5,
+    "n_neighbors": 7,
     "weights": "distance"
   },
   {
     "p": 2,
-    "n_neighbors": 5,
+    "n_neighbors": 7,
     "weights": "uniform"
   }
 ]

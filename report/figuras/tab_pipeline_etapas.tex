@@ -6,7 +6,7 @@ Leitura e limpeza & CSV bruto e coordenadas & Validação, remoção de linhas i
 Divisão dos dados & Dados limpos & Divisão em treino, validação e teste; guarda os índices e a assinatura & \texttt{ml\_pipeline/splits/porto.json} \\
 Pré-processamento & Treino de cada ajuste & Colunas derivadas, imputação, estandardização, codificação e indicadores de imputação & Matriz com 64 características \\
 Sweep de modelos & Treino e validação & Avalia os hiperparâmetros com os imputadores padrão; guarda os 2 melhores por modelo & \texttt{*\_sweep\_results.csv}, \texttt{*\_top\_params.json} \\
-Sweep conjunto & Treino (validação cruzada) & Testa 258 combinações de imputação, 2 conjuntos de parâmetros e 3 partições & \texttt{joint\_sweep\_results.csv} \\
+Sweep conjunto & Treino (validação cruzada) & Testa 65 combinações de imputação, 2 conjuntos de parâmetros e 3 partições & \texttt{joint\_sweep\_results.csv} \\
 Avaliação final & Treino e teste & Ajusta a melhor configuração no treino e avalia uma única vez no teste & \texttt{final\_results.csv}, \texttt{*.joblib} \\
 \bottomrule
 \end{tabular}

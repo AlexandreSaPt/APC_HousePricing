@@ -2,14 +2,14 @@
 \toprule
 Parâmetro & Valor & Objetivo \\
 \midrule
-\texttt{sample\_rows} & 1000 & Limitar o conjunto a esta amostra antes da divisão \\
+\texttt{sample\_rows} & \texttt{null} & Utilizar todas as linhas no ajuste final \\
 \texttt{test\_size} / \texttt{validation\_size} & 0,2 / 0,2 & Reservar 20\% para teste e 20\% para validação \\
-Treino / validação / teste & 600 / 200 / 200 & Dimensão da divisão fixa usada nos resultados \\
+Treino / validação / teste & 12 807 / 4 269 / 4 269 & Dimensão da divisão fixa usada nos resultados \\
 \texttt{random\_state} & 42 & Semente da divisão, da validação cruzada e dos modelos \\
 \texttt{cv\_folds} & 3 & Número de partições na validação cruzada \\
 \texttt{top\_n\_params} & 2 & Número de conjuntos de parâmetros que passam ao sweep conjunto \\
 \texttt{selection\_metric} & \texttt{rmsle} & Critério de seleção dos candidatos \\
-Combinações de imputação & 258 & Combinações testadas no sweep conjunto \\
+Combinações de imputação & 65 & Combinações testadas no sweep conjunto \\
 Imputador binário & \texttt{constant = 0} & Preenchimento fixo dos indicadores binários \\
 \bottomrule
 \end{tabular}

@@ -16,7 +16,7 @@ env/
 .ipynb_checkpoints/
 
 # Generated models and logs
-*.joblib
+# *.joblib
 *.log
 
 # Generated split
