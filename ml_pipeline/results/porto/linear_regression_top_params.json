@@ -4,5 +4,11 @@
     "target_transform": "log1p",
     "fit_intercept": true,
     "positive": false
+  },
+  {
+    "nan_fill": "mean",
+    "target_transform": "log1p",
+    "fit_intercept": false,
+    "positive": false
   }
 ]

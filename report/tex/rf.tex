@@ -1,0 +1,11 @@
+\subsection{Random Forest}
+
+O \textit{Random Forest} é um modelo que recorre a um conjunto de árvores de decisão para prever o preço dos imóveis. Ao contrário do \textit{XGBoosting}, as árvores são construídas de forma independente, não sendo cada uma originada em função dos erros das anteriores. Assim, a previsão do modelo resulta da média das previsões das várias árvores. A escolha deste modelo justificou-se por este conseguir encontrar relações entre fatores como a área, a localização e o número de quartos, sem assumir que estes contribuem de forma isolada para o preço do imóvel.
+
+Devido à grande amplitude de preços no mercado imobiliário, o treino do modelo foi realizado sobre o logaritmo de um mais o preço, em vez de se utilizar diretamente o preço em euros. Desta forma, reduziu-se o peso das diferenças absolutas entre preços na escala utilizada durante o treino. Após o cálculo da média das previsões das árvores, aplicou-se a transformação inversa para obter o preço previsto em euros.
+
+\subsubsection{Regularização do modelo}
+
+Para conciliar a capacidade preditiva do modelo com o tempo de execução, fixou-se o parâmetro \textit{n\_estimators} em 450. A complexidade de cada árvore foi controlada através de \textit{max\_depth} e \textit{min\_samples\_split}. O primeiro limita a profundidade máxima das árvores a 36, enquanto o segundo exige pelo menos cinco amostras num nó para que este possa ser dividido.
+
+Para introduzir aleatoriedade de forma controlada, recorreu-se ao parâmetro \textit{max\_features}, de forma a considerar cerca de 35\% das variáveis em cada divisão. Como não se utilizou amostragem com reposição, todas as árvores foram treinadas com o mesmo conjunto de amostras, variando as variáveis candidatas consideradas ao longo da sua construção.

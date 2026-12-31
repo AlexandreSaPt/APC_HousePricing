@@ -1,0 +1,21 @@
+\subsection{XGBoosting}
+O \textit{XGBoosting} (ou \textit{Extreme Gradient Boosting}) é um modelo que recorre a árvores de decisão potenciadas por gradiente. As árvores de decisão seguintes são originadas em função do erro das anteriores, tentando correlacionar amostras com erros semelhantes com as suas \textit{features} semelhantes. Assim, cada árvore tende a minimizar o erro da anterior, de forma sequencial, ao contrario de \textit{random forest}. Esta forma de treino das árvores reflete-se no tempo que o modelo demora a executar, uma vez que foi o modelo mais dispendioso nesse quesito. A escolha deste modelo justificou-se por este conseguir encontrar relações de alta ordem, sem limitações matemáticas à priori do treino do modelo. Tal é de elevada importância para o projeto dado que, no mercado imobiliário, os fatores como números de quartos, localização, área da casa, etc. não se somam de forma isolada, mas dependem um dos outros.
+\subsubsection{Regularização do modelo}
+
+Para regularizar o processo de aprendizagem e controlar o risco de \textit{overfitting}, os parâmetros dos modelos foram iterativamente ajustados de forma a reduzir o RMSLE, mantendo reduzida a discrepância entre os valores da métrica nos conjuntos de treino e de validação.
+
+Para conciliar uma boa capacidade preditiva com a prevenção de \textit{overfitting}, alterou-se o parâmetro \textit{n\_estimators}, que define o número de árvores sequenciais a construir e tem um impacto determinante no tempo de execução do código. Para regular a convergência sem exigir um número excessivo de iterações, ajustou-se o parâmetro \textit{learning\_rate}.
+
+\FloatBarrier
+\begin{center}
+    \includegraphics[width=\linewidth]{figuras/SweepXGB_LearnRate.png}
+    \captionof{figure}{Variação da \textit{learning rate} e o seu efeito no erro RMSLE.}
+    \label{fig:sweep_xgb_lr}
+\end{center}
+\FloatBarrier
+
+A complexidade de cada árvore foi controlada através de \textit{max\_depth} e \textit{min\_child\_weight}. O primeiro limita a profundidade máxima das árvores, ao controlar o número de variáveis na mesma decisão, enquanto o segundo impõe a representatividade mínima de cada folha, evitando que padrões demasiado específicos e pouco expressivos provoquem \textit{overfitting}.
+
+Para introduzir aleatoriedade de forma controlada, reduzindo a correlação entre árvores e o risco de \textit{overfitting}, recorreu-se a \textit{subsample} e \textit{colsample\_bytree} para selecionar apenas uma fração do conjunto de dados por árvore respetivamente, a proporção de linhas e de colunas. 
+
+Para uma regularização mais específica, \textit{reg\_alpha} e \textit{reg\_lambda} evitam que folhas com pouca informação ou baixa representatividade exerçam uma influência excessiva no modelo, reduzindo o impacto de valores extremos (\textit{outliers}) ou de regiões com baixa densidade amostral.

@@ -181,7 +181,7 @@
     "drop_exact_duplicates": true,
     "median_price_for_feature_duplicates": true
   },
-  "sample_rows": 1000,
+  "sample_rows": null,
   "test_size": 0.2,
   "validation_size": 0.2,
   "cv_folds": 3,

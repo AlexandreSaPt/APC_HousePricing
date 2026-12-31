@@ -21,6 +21,9 @@
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 
+\usepackage{placeins}
+
+
 % Títulos compactos sem buracos
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
 \titlespacing*{\section}{0pt}{1.0em plus 0.25em minus 0.2em}{0.35em}
@@ -81,27 +84,24 @@
 
 \section{Modelos Utilizados}
 
-\subsection{Modelos de referência}
-\subsubsection{Codigo}
+\input{tex/avaliacao_modelos.tex}
 
-\subsection{XGBoosting}
-\subsubsection{Codigo}
+\input{tex/modelo_referencia.tex}
+
+\input{tex/xgboosting.tex}
 
 \subsection{Linear}
 \input{tex/modelo_linear.tex}
 \subsubsection{Codigo}
 
-\subsection{Random Forest}
-\subsubsection{Codigo}
+\input{tex/rf.tex}
 
-\subsection{Junção dos modelos}
+\input{tex/juncao_de_modelos.tex}
 
 
 \input{tex/pipeline_utilizada.tex}
 
-\section{Resultados e conclusões}
-
-\subsection{Resultados e comparação ao modelos de referência}
+\input{tex/resultados_conclucoes.tex}
 
 \begin{thebibliography}{9}
 \bibitem{pozar1998}
