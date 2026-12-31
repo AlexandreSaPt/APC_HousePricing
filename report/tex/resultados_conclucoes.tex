@@ -1,23 +1,25 @@
 \section{Resultados e conclusões}
 
-\subsection{Resultados e comparação ao modelos de referência}
-
-\begin{table*}[htbp]
-    \centering
-    \caption{Desempenho dos modelos lineares em validação cruzada e no conjunto de teste. A linha de referência prevê a mediana do preço de treino.}
-    \label{tab:resultados_lineares}
-    \small
-    \input{figuras/tab_resultados_porto.tex}
-\end{table*}
-
+\subsection{Dataset do Porto}
+Como se observa na Figura~\ref{fig:Resultados}, os resultados obtidos pelos modelos superaram os do modelo de referência, contudo, o erro manteve-se elevado. Destaca-se ainda que a fusão dos modelos reduziu o erro face às abordagens individuais, evidenciando ganhos de precisão com esta combinação.
+\FloatBarrier
 \subsection{Dataset de Madrid}
+Neste conjunto de dados, o erro foi substancialmente inferior ao registado no Porto, à exceção do modelo lineares, que se revelou desadequado para capturar a estrutura do problema. Excluindo este modelo, os restantes  apresentaram reduções acentuadas do erro e superaram o modelo de referência. A fusão dos modelos voltou a reduzir o erro, reforçando o benefício da combinação entre grupos.
+
+
+\begin{center}
+    \includegraphics[width=\linewidth]{figuras/fig_comparacao_modelos.pdf}
+    \captionof{figure}{Comparação de modelos} % Add a caption so \label works
+    \label{fig:Resultados}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{figuras/fig_previsao_vs_real_porto.pdf}
+    \captionof{figure}{Comparação do preço previsto com o estimado}
+    \label{fig:Importancia}
+\end{center}
+
+\FloatBarrier
+\subsubsection{Dataset de Madrid}
 Após a obtenção dos resultados do modelo, quis-se garantir que a performance final de todos os modelos combinados era influenciada apenas pela qualidade do \textit{dataset} e não por erros cometidos na escolha e ajuste dos modelos. Para tal, encontrou-se um \textit{dataset} de Madrid, disponibilizado pela plataforma Idealista, na plataforma Kaggle. Com esses dados, voltou-se a realizar o tratamento dos dados, a treinar os modelos e analisar os resultados. 
 Mesmo com um tratamento mais simples e menor precisão no ajuste das variáveis de cada modelo, as estimativas revelaram-se melhores que as do \textit{dataset} do distrito do Porto, mesmo que o de Madrid tenha quase 50 vezes menos amostras. Tal revela que a qualidade do \textit{dataset} obtido para o distrito do Porto é mais reduzida do que o esperado, sendo a sua qualidade a razão para um erro mais elevado do que o pretendido. 
-
-\begin{table*}[htbp]
-    \centering
-    \caption{Desempenho dos modelos lineares em validação cruzada e no conjunto de teste. A linha de referência prevê a mediana do preço de treino.}
-    \label{tab:resultados_porto}
-    \small
-    \input{figuras/tab_resultados_madrid.tex}
-\end{table*}
