@@ -39,6 +39,14 @@ python -m ml_pipeline.run_pipeline --dataset porto
 python -m ml_pipeline.run_pipeline --dataset madrid
 ```
 
+To run only fusion with the saved models, add `--fusion-only`. It skips the
+model sweeps, the joint sweep, and the final fits, and cannot be combined with
+`--model`:
+
+```text
+python -m ml_pipeline.run_pipeline --dataset porto --fusion-only
+```
+
 An unknown dataset name stops the run with an error that lists the available
 datasets. The paths in each dataset config (`split_file`, `saved_models_dir`,
 `results_dir`, `cleaned_data_path`) keep the two datasets separate.
@@ -114,7 +122,7 @@ Rows are split three ways: train, validation, and test.
 | --- | --- |
 | `selection_metric` | Metric used to compare candidates and pick the best. Options: `mae`, `rmse`, `rmsle`, `r2`, `mape_pct`. Lower is better except for `r2`, where higher is better. Default: `rmsle`. `rmsle` is the RMSE between the log of the true prices and the log of the predictions; predictions below 0 are set to 0 before the log. An unknown value stops the run with an error. |
 | `top_n_params` | How many best parameter sets per model, from the validation sweep, go to the joint search. |
-| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. Each dataset uses its own folder. |
+| `saved_models_dir` | Output folder for the trained model files (`.joblib`), from the project root. Each dataset uses its own folder. Final model files store `dataset` and `split_signature` with the model. |
 | `results_dir` | Output folder for the result files (`.csv` and `.json`), from the project root. Each dataset uses its own folder. |
 
 ### Fusion
@@ -126,7 +134,11 @@ Rows are split three ways: train, validation, and test.
 | `groups` | Object of group name to model name list. Each group is the simple average of its member models. The default `linear` group averages `linear_regression`, `ridge`, and `lasso`; `rf` and `xgb` are single-model groups. |
 | `weight_step` | Grid step for the weights. The weights of all groups sum to 1. For example `0.05` tries every combination in steps of 0.05. |
 
-Fusion runs after the final models are saved. It needs a `<name>_best.joblib` for every listed model. If one is missing, fusion is skipped. It uses K-fold cross-validation on the train set with `selection_metric` to pick the weights, then scores the fused model once on the test set. The fused model is saved as `saved_models/<dataset>/fusion_best.joblib`. Result files: `results/<dataset>/fusion_sweep_results.csv` (one row per weight combination) and `results/<dataset>/fusion_results.csv` (best weights and test scores).
+Fusion runs after the final models are saved. It needs a `<name>_best.joblib` for every listed model. In a normal run, fusion is skipped if one is missing. With `--fusion-only`, a missing file stops the run.
+
+With `--fusion-only`, the pipeline checks every saved model before the weight search. It checks that the file loads, has the expected model name, and has a usable `predict` method. It also predicts on `X_test` and checks for one finite value per row. If the file stores `dataset` or `split_signature`, the check stops on a mismatch. Older files without this metadata get a warning, so the user must confirm that the model uses the same dataset and split.
+
+Fusion uses K-fold cross-validation on the train set with `selection_metric` to pick the weights, then scores the fused model once on the test set. The fused model is saved as `saved_models/<dataset>/fusion_best.joblib`. Result files: `results/<dataset>/fusion_sweep_results.csv` (one row per weight combination) and `results/<dataset>/fusion_results.csv` (best weights and test scores).
 
 ## `imputer_config.json`
 

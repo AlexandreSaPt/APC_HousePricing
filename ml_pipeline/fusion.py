@@ -6,6 +6,7 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.model_selection import KFold
 
+from ml_pipeline.data import split_signature
 from ml_pipeline.metrics import (
     LOWER_IS_BETTER,
     METRIC_KEYS,
@@ -54,6 +55,99 @@ def out_of_fold_predictions(models, X_train, y_train, folds, random_state):
     return predictions
 
 
+def validate_fusion_models(
+    pipeline_config, saved_models_dir, X_test, dataset
+):
+    """Check the saved models needed for fusion and return them by name.
+
+    A missing file, a wrong model name, or a model that cannot make finite
+    predictions stops the run. Dataset and split metadata are checked when the
+    saved file has them; older files without metadata get a warning.
+    """
+    fusion_config = pipeline_config.get("fusion") or {}
+    groups = fusion_config.get("groups", {})
+    if not groups:
+        raise ValueError(
+            "Cannot run fusion: pipeline_config has no fusion groups."
+        )
+
+    expected_signature = split_signature(pipeline_config)
+    names = list(dict.fromkeys(
+        name for group_names in groups.values() for name in group_names
+    ))
+    models = {}
+
+    for name in names:
+        path = saved_models_dir / f"{name}_best.joblib"
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Cannot run fusion: missing saved model file: {path}."
+            )
+        print(f"Checking saved model '{name}' from {path}")
+        try:
+            payload = joblib.load(path)
+        except Exception as exc:
+            raise ValueError(f"Cannot load saved model '{name}' from {path}: {exc}")
+        if not isinstance(payload, dict) or "model" not in payload:
+            raise ValueError(
+                f"Saved model '{name}' has no 'model' entry: {path}"
+            )
+        if payload.get("name") != name:
+            raise ValueError(
+                f"Saved model file '{name}_best.joblib' has model name "
+                f"'{payload.get('name')}'."
+            )
+        model = payload["model"]
+        if model is None or not hasattr(model, "predict"):
+            raise ValueError(
+                f"Saved model '{name}' has no usable predict method: {path}"
+            )
+
+        saved_dataset = payload.get("dataset")
+        if saved_dataset is None:
+            print(
+                f"WARNING: Cannot check the dataset for saved model '{name}': "
+                "the file has no dataset metadata."
+            )
+        elif saved_dataset != dataset:
+            raise ValueError(
+                f"Saved model '{name}' was trained for dataset "
+                f"'{saved_dataset}', not '{dataset}'."
+            )
+
+        saved_signature = payload.get("split_signature")
+        if saved_signature is None:
+            print(
+                f"WARNING: Cannot check the split for saved model '{name}': "
+                "the file has no split signature. Use the same split as the "
+                "other models."
+            )
+        elif saved_signature != expected_signature:
+            raise ValueError(
+                f"Saved model '{name}' does not match the current split for "
+                f"dataset '{dataset}'. Retrain it with the current split."
+            )
+
+        try:
+            predictions = np.asarray(model.predict(X_test), dtype=float)
+        except Exception as exc:
+            raise ValueError(
+                f"Saved model '{name}' cannot predict on X_test: {exc}"
+            )
+        if predictions.shape != (len(X_test),):
+            raise ValueError(
+                f"Saved model '{name}' returned predictions with shape "
+                f"{predictions.shape}; expected ({len(X_test)},)."
+            )
+        if not np.all(np.isfinite(predictions)):
+            raise ValueError(
+                f"Saved model '{name}' returned NaN or infinite predictions."
+            )
+        models[name] = model
+
+    return models
+
+
 def run_fusion(
     pipeline_config,
     saved_models_dir,
@@ -62,6 +156,7 @@ def run_fusion(
     y_train,
     X_test,
     y_test,
+    models=None,
 ):
     """Sweep the weighted average of the tuned models and report on test once."""
     fusion_config = pipeline_config.get("fusion")
@@ -78,24 +173,25 @@ def run_fusion(
     random_state = pipeline_config.get("random_state", 42)
     step = fusion_config.get("weight_step", 0.05)
 
-    paths = {}
-    missing = []
-    for group, names in groups.items():
-        for name in names:
-            path = saved_models_dir / f"{name}_best.joblib"
-            if path.exists():
-                paths[name] = path
-            else:
-                missing.append(name)
-    if missing:
-        print(
-            "Skipping fusion: missing saved models: "
-            + ", ".join(sorted(set(missing)))
-            + "."
-        )
-        return None
+    if models is None:
+        paths = {}
+        missing = []
+        for group, names in groups.items():
+            for name in names:
+                path = saved_models_dir / f"{name}_best.joblib"
+                if path.exists():
+                    paths[name] = path
+                else:
+                    missing.append(name)
+        if missing:
+            print(
+                "Skipping fusion: missing saved models: "
+                + ", ".join(sorted(set(missing)))
+                + "."
+            )
+            return None
 
-    models = {name: joblib.load(path)["model"] for name, path in paths.items()}
+        models = {name: joblib.load(path)["model"] for name, path in paths.items()}
 
     oof = out_of_fold_predictions(
         models, X_train, y_train, folds, random_state

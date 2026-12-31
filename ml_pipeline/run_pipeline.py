@@ -22,8 +22,9 @@ from ml_pipeline.data import (
     load_dataset,
     load_imputer_config,
     load_or_create_split,
+    split_signature,
 )
-from ml_pipeline.fusion import run_fusion
+from ml_pipeline.fusion import run_fusion, validate_fusion_models
 from ml_pipeline.metrics import (
     LOWER_IS_BETTER,
     METRIC_KEYS,
@@ -310,6 +311,7 @@ def run_final(
     y_train,
     X_test,
     y_test,
+    dataset,
 ):
     """Fit each model winner on train, report on test once, and save it."""
     metric = pipeline_config["selection_metric"]
@@ -330,7 +332,11 @@ def run_final(
         )
         trainer.train(X_train, y_train)
         test_scores = trainer.evaluate(X_test, y_test)
-        trainer.save(saved_models_dir / f"{name}_best.joblib")
+        metadata = {
+            "dataset": dataset,
+            "split_signature": split_signature(pipeline_config),
+        }
+        trainer.save(saved_models_dir / f"{name}_best.joblib", metadata=metadata)
 
         rows.append(
             {
@@ -370,11 +376,21 @@ def parse_args():
             "--model rf xgb. Defaults to all models."
         ),
     )
+    parser.add_argument(
+        "--fusion-only",
+        action="store_true",
+        help=(
+            "Run only fusion with the saved <name>_best.joblib models. "
+            "Skips the validation sweep, joint sweep, and final fits."
+        ),
+    )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
+    if args.fusion_only and args.model:
+        raise SystemExit("--model cannot be used with --fusion-only.")
     dataset = args.dataset
     available = list_datasets()
     if dataset not in available:
@@ -413,6 +429,22 @@ def main():
         nan_columns=nan_columns,
     )
 
+    if args.fusion_only:
+        models = validate_fusion_models(
+            pipeline_config, saved_models_dir, X_test, dataset
+        )
+        run_fusion(
+            pipeline_config,
+            saved_models_dir,
+            results_dir,
+            X_train,
+            y_train,
+            X_test,
+            y_test,
+            models=models,
+        )
+        return
+
     model_results = run_model_sweeps(
         pipeline_config,
         results_dir,
@@ -442,6 +474,7 @@ def main():
         y_train,
         X_test,
         y_test,
+        dataset=dataset,
     )
     run_fusion(
         pipeline_config,

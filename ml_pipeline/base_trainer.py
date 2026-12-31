@@ -51,7 +51,7 @@ class BaseModelTrainer(ABC):
         """Return metrics for the predictions on X against y."""
         return evaluate_predictions(y, self.predict(X))
 
-    def save(self, filepath):
+    def save(self, filepath, metadata=None):
         """Persist the trained model, its params, and its class to disk."""
         payload = {
             "class": f"{type(self).__module__}:{type(self).__name__}",
@@ -59,6 +59,8 @@ class BaseModelTrainer(ABC):
             "params": self.params,
             "model": self.model,
         }
+        if metadata:
+            payload.update(metadata)
         joblib.dump(payload, filepath)
 
     @classmethod

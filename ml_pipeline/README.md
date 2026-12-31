@@ -30,6 +30,36 @@ its groups. If a run with `--model` leaves some of them missing, fusion is
 skipped with a message. `final_results.csv` holds only the selected models.
 With no `--model`, all models run.
 
+To run only fusion with the saved models, add `--fusion-only`:
+
+```text
+python -m ml_pipeline.run_pipeline --dataset porto --fusion-only
+python -m ml_pipeline.run_pipeline --dataset madrid --fusion-only
+```
+
+This skips the model sweeps, the joint sweep, and the final fits. It still
+loads the data and the saved split, because fusion needs the train and test
+sets. `--model` cannot be used with `--fusion-only`.
+
+Fusion-only runs these checks before the weight search:
+
+- Every `<name>_best.joblib` for the models in `fusion.groups` exists in the
+  dataset `saved_models_dir`.
+- Each file loads and has the expected model name and a usable `predict`
+  method.
+- Each model can predict on `X_test` and returns one finite value per row.
+- The saved `dataset` matches `--dataset`, when the file has this metadata.
+- The saved `split_signature` matches the current split, when the file has this
+  metadata.
+
+New final models save `dataset` and `split_signature` in the `.joblib` file.
+Older files, and files from another teammate, may not have this metadata. In
+that case the pipeline prints a warning and cannot check the dataset or split.
+Use models trained on the same dataset and the same saved split. The check
+reads each model from the dataset `saved_models_dir`. Fusion-only overwrites
+`fusion_best.joblib`, `fusion_sweep_results.csv`, and `fusion_results.csv`
+for that dataset.
+
 Selection uses `selection_metric` from `pipeline_config.json` (default
 `rmsle`). The supported metrics are `mae`, `rmse`, `rmsle`, `r2`, and
 `mape_pct`. Lower is better except for `r2`. An unknown value stops the run
@@ -363,7 +393,8 @@ Output files (one row per run, written at the end of each step):
 
 - In `saved_models/<dataset>/`: `<name>_best.joblib`, the best config of each model,
   fitted on train, and `fusion_best.joblib`, the fused model with its
-  groups and weights.
+  groups and weights. Each model file also stores its `dataset` and
+  `split_signature` so later fusion checks can confirm the source.
 - In `results/<dataset>/`: the CSV and JSON result files, for example
   `final_results.csv` (one row per model, with its best config, CV score,
   and test score), `joint_sweep_results.csv` (one row per model, parameter
